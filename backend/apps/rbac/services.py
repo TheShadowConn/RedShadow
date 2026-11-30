@@ -36,6 +36,8 @@ def _assert_grantable(request, actor, role_flags: dict, codes: set[str], action:
         )  # fmt: skip
     if role_flags.get("all_engagements") and not actor.role.all_engagements:
         deny(request, action, "You cannot grant access to all engagements.", entity)
+    if role_flags.get("finding_scope") == "all" and actor.role.finding_scope != "all":
+        deny(request, action, "You cannot grant access to all findings.", entity)
 
 
 def create_role(request, actor, data: dict) -> Role:
@@ -62,7 +64,8 @@ def update_role(request, actor, role: Role, data: dict) -> Role:
     new_codes = _check_permission_codes(data["permissions"]) if "permissions" in data else None
     before = _snapshot(role)
     added = set(new_codes) - set(before["permissions"]) if new_codes is not None else set()
-    _assert_grantable(request, actor, data if "all_engagements" in data else {}, added, "role.update_denied", role)
+    flags = {k: v for k, v in data.items() if k in ("all_engagements", "finding_scope") and v != getattr(role, k)}
+    _assert_grantable(request, actor, flags, added, "role.update_denied", role)
 
     try:
         with transaction.atomic():

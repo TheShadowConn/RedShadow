@@ -12,6 +12,7 @@ from apps.audit.models import AuditEvent
 from apps.files import services as file_services
 from apps.files.models import Attachment
 from apps.files.serializers import AttachmentSerializer, UploadSerializer
+from apps.findings.selectors import narrowed_engagement_ids
 from apps.rbac.authz import has_engagement_perm, user_permissions
 from apps.rbac.viewsets import ScopedModelViewSet
 
@@ -339,12 +340,17 @@ class EngagementViewSet(ScopedModelViewSet):
 
     # scenarios
 
+    def _require_scenario_view(self, eng):
+        if not has_engagement_perm(self.request.user, eng.pk, "engagement_scenarios.view"):
+            raise PermissionDenied("You do not have permission to view scenarios.")
+
     def _scenario(self, eng, scenario_id):
         return get_object_or_404(EngagementScenario, engagement=eng, pk=_uuid_or_404(scenario_id))
 
     @action(detail=True, methods=["get"], url_path="scenarios", pagination_class=None)
     def scenarios(self, request, pk=None):
         eng = self.get_object()
+        self._require_scenario_view(eng)
         rows = EngagementScenario.objects.filter(engagement=eng).prefetch_related("images")
         return Response(ScenarioSerializer(rows, many=True).data)
 
@@ -378,6 +384,7 @@ class EngagementViewSet(ScopedModelViewSet):
     @action(detail=True, methods=["get"], url_path=r"scenarios/(?P<scenario_id>[^/.]+)/history")
     def scenario_history(self, request, pk=None, scenario_id=None):
         eng = self.get_object()
+        self._require_scenario_view(eng)
         sc = self._scenario(eng, scenario_id)
         if not has_engagement_perm(request.user, eng.pk, "audit.view_engagement"):
             raise PermissionDenied("You do not have permission to view history.")
@@ -477,7 +484,8 @@ class EngagementViewSet(ScopedModelViewSet):
         if not has_engagement_perm(request.user, eng.pk, "audit.view_engagement"):
             raise PermissionDenied("You do not have permission to view history.")
         qs = AuditEvent.objects.filter(engagement_id=eng.pk).order_by("-id")
-        if not has_engagement_perm(request.user, eng.pk, "findings.view_draft"):
+        sees_drafts = has_engagement_perm(request.user, eng.pk, "findings.view_draft")
+        if not sees_drafts or narrowed_engagement_ids(request.user, [eng.pk]):
             # draft content, titles and evidence names stay with the testing team
             qs = qs.exclude(entity_type="finding").exclude(metadata__kind="evidence")
         page = self.paginate_queryset(qs)

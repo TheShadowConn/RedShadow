@@ -72,6 +72,20 @@ def scope_findings(user):
     return Finding.objects.filter(q, engagement__deleted_at__isnull=True)
 
 
+def narrowed_engagement_ids(user, ids) -> set:
+    """Which of ``ids`` the user sees only some findings on (finding scope "assigned" or "own")."""
+    if user.role.all_engagements:
+        return set(ids) if user.role.finding_scope != "all" else set()
+    members = EngagementMembership.objects.filter(user_id=user.pk, engagement_id__in=ids).select_related(
+        "role_override"
+    )
+    return {
+        m.engagement_id
+        for m in members
+        if (m.finding_scope or (m.role_override or user.role).finding_scope) != "all"
+    }
+
+
 def with_severity_rank(qs):
     return qs.annotate(
         severity_rank=Case(

@@ -9,9 +9,10 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import JSONParser, MultiPartParser
 from rest_framework.response import Response
+from rest_framework.throttling import ScopedRateThrottle
 
 from apps.accounts.permissions import IsAuthenticatedSession
-from apps.accounts.services import _check_totp
+from apps.accounts.services import _check_totp, _register_failure
 from apps.audit import service as audit
 from apps.rbac.viewsets import ActionPermission
 
@@ -41,9 +42,11 @@ def _confirmed(serializer_class, request) -> dict:
     serializer.is_valid(raise_exception=True)
     data = serializer.validated_data
     if not user.check_password(data["password"]):
+        _register_failure(user)
         audit.record("system.confirmation_failed", request=request, outcome="failure")
         raise ValidationError({"password": ["That is not your password."]})
     if user.mfa_enabled and not _check_totp(user, data["code"]):
+        _register_failure(user)
         audit.record("system.confirmation_failed", request=request, outcome="failure")
         raise ValidationError({"code": ["Enter a new code from your authenticator app."]})
     return data
@@ -54,6 +57,10 @@ class SystemViewSet(viewsets.ViewSet):
     permission_map = {"overview": "settings.manage", "backup": "settings.manage", "restore": "settings.manage"}
 
     parser_classes = [JSONParser, MultiPartParser]
+    throttle_scope = "password"
+
+    def get_throttles(self):
+        return [] if self.action == "overview" else [ScopedRateThrottle()]
 
     @action(detail=False, methods=["get"])
     def overview(self, request):

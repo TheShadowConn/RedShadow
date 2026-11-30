@@ -51,7 +51,8 @@ def _data_uri(path: Path, mime: str) -> str:
 def _css_string(text: str) -> str:
     """A CSS string literal for text we did not write (footer, reference)."""
     cleaned = "".join(ch for ch in text if ch.isprintable())
-    return '"' + cleaned.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    escaped = cleaned.replace("\\", "\\\\").replace('"', '\\"')
+    return '"' + escaped.replace("<", "\\3C ") + '"'  # "</style>" must not end the style element
 
 
 def _font_face(family: str, weight: int, file: str) -> str:

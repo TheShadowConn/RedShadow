@@ -40,6 +40,8 @@ def assert_can_grant_role(request, actor, role, action: str, entity=None) -> Non
         deny(request, action, "You cannot grant a role with more permissions than you have.", entity)
     if role.all_engagements and not actor.role.all_engagements:
         deny(request, action, "You cannot grant access to all engagements.", entity)
+    if role.finding_scope == "all" and actor.role.finding_scope != "all":
+        deny(request, action, "You cannot grant access to all findings.", entity)
 
 
 def active_super_admin_count() -> int:

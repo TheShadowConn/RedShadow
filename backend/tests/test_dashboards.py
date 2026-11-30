@@ -55,7 +55,7 @@ def seed(w, p1c, extra_eng=None):
         if due is not None:
             fields["due_date"] = today + timedelta(days=due)
         if status == "closed":
-            fields.update(closed_at=timezone.now() - timedelta(days=2), due_date=today + timedelta(days=5))
+            fields.update(closed_at=timezone.now(), due_date=today + timedelta(days=5))
         if status == "risk_accepted":
             fields["risk_accepted_until"] = today + timedelta(days=10)
         if status == "duplicate":

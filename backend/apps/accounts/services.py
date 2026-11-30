@@ -108,7 +108,10 @@ def login(request, email: str, password: str) -> User:
                      metadata={"reason": "bad_password", "locked": just_locked})  # fmt: skip
         raise AuthenticationFailed(GENERIC_LOGIN_ERROR)
 
-    User.objects.filter(pk=user.pk).update(failed_login_count=0, locked_until=None, last_login=timezone.now())
+    # With two-step sign-in the count is cleared only after the code: otherwise each password sign-in would
+    # give a fresh set of code guesses.
+    cleared = {} if user.mfa_enabled else {"failed_login_count": 0}
+    User.objects.filter(pk=user.pk).update(locked_until=None, last_login=timezone.now(), **cleared)
     user.refresh_from_db()
     start_session(request, user, mfa_verified=False)
     audit.record("auth.login", request=request, actor=user, metadata={"mfa_enabled": user.mfa_enabled})
@@ -120,6 +123,7 @@ def login(request, email: str, password: str) -> User:
 
 def change_password(request, user: User, current: str, new: str) -> None:
     if not user.check_password(current):
+        _register_failure(user)  # a stolen session must not be able to guess the password
         audit.record("auth.password_change_failed", request=request, actor=user, outcome="failure")
         raise DRFValidationError({"current_password": ["Current password is incorrect."]})
     if current == new:
@@ -208,6 +212,7 @@ def verify_mfa(request, user: User, code: str | None, recovery_code: str | None)
         method = "recovery"
     else:
         raise DRFValidationError({"code": ["Enter a code."]})
+    User.objects.filter(pk=user.pk).update(failed_login_count=0)
     request._request.session["mfa_ok"] = True
     audit.record("auth.mfa_verified", request=request, actor=user, metadata={"method": method})
 
