@@ -13,7 +13,7 @@ export function TagList({ tags, onRemove, empty, busy }: { tags: string[]; onRem
       {tags.map((t) => (
         <span key={t} className="tag">
           {t}
-          {onRemove && <button type="button" className="tag-x" aria-label={`Remove tag ${t}`} disabled={busy} onClick={() => onRemove(t)}><X size={14} aria-hidden /></button>}
+          {onRemove && <button type="button" className="tag-x" aria-label={`Remove department ${t}`} disabled={busy} onClick={() => onRemove(t)}><X size={14} aria-hidden /></button>}
         </span>
       ))}
     </span>
@@ -38,16 +38,16 @@ export function TagPicker({ value, onChange, known, draft, onDraft }: {
   return (
     <div className="flex flex-col gap-4">
       <fieldset className="m-0 border-0 p-0">
-        <legend className="label mb-1">Add to an existing tag?</legend>
+        <legend className="label mb-1">Add to an existing department?</legend>
         <div className="flex flex-wrap gap-x-6">
-          <label className="check"><input type="radio" name={name} checked={existing} disabled={known.length === 0} onChange={() => setChoice(true)} /> Yes, choose a tag</label>
-          <label className="check"><input type="radio" name={name} checked={!existing} onChange={() => setChoice(false)} /> No, create a new tag</label>
+          <label className="check"><input type="radio" name={name} checked={existing} disabled={known.length === 0} onChange={() => setChoice(true)} /> Yes, choose a department</label>
+          <label className="check"><input type="radio" name={name} checked={!existing} onChange={() => setChoice(false)} /> No, create a new department</label>
         </div>
-        {known.length === 0 && <p className="field-hint m-0 mt-1">No tags exist yet.</p>}
+        {known.length === 0 && <p className="field-hint m-0 mt-1">No departments exist yet.</p>}
       </fieldset>
 
       {existing && known.length > 0 ? (
-        <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto rounded-md border border-line p-3" role="group" aria-label="Existing tags">
+        <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto rounded-md border border-line p-3" role="group" aria-label="Existing departments">
           {known.map((t) => (
             <button key={t} type="button" className="tag tag-pick" aria-pressed={has(t)} onClick={() => toggle(t)}>
               {has(t) ? <Check size={14} aria-hidden /> : <Plus size={14} aria-hidden />}
@@ -57,13 +57,13 @@ export function TagPicker({ value, onChange, known, draft, onDraft }: {
         </div>
       ) : (
         <div className="flex flex-col gap-2 sm:flex-row">
-          <TextInput aria-label="New tag name" placeholder="For example Network Engineering" maxLength={40} value={draft} onChange={(e) => onDraft(e.target.value)} onKeyDown={onKey} />
-          <Button onClick={add} disabled={!draft.trim()}>Add tag</Button>
+          <TextInput aria-label="New department name" placeholder="For example Network Engineering" maxLength={40} value={draft} onChange={(e) => onDraft(e.target.value)} onKeyDown={onKey} />
+          <Button onClick={add} disabled={!draft.trim()}>Add department</Button>
         </div>
       )}
 
       <div className="flex flex-col gap-2">
-        <span className="label">Selected tags</span>
+        <span className="label">Selected departments</span>
         <TagList tags={value} onRemove={(t) => toggle(t)} empty="None" />
       </div>
     </div>

@@ -79,7 +79,7 @@ def _apply(request, qs, ids, change) -> dict:
             elif asset.organisation.is_archived:
                 reason = "Its organisation is archived."
             elif len(new) > MAX_TAGS and len(new) > len(asset.tags):
-                reason = f"An asset takes at most {MAX_TAGS} tags."
+                reason = f"An asset takes at most {MAX_TAGS} departments."
             if reason:
                 skipped.append({"id": str(asset.pk), "name": asset.name, "reason": reason})
                 continue
@@ -112,7 +112,7 @@ def rename(request, qs, tag: str, new_name: str) -> dict:
     old, new = _key(tag), _key(new_name)
     ids = ids_with_tag(qs, tag)
     if not ids:
-        raise NotFound("No asset has this tag.")
+        raise NotFound("No asset has this department.")
 
     def change(tags):
         return _unique(new_name if _key(t) in (old, new) else t for t in tags) if old in map(_key, tags) else tags
@@ -125,5 +125,5 @@ def delete(request, qs, tag: str) -> dict:
     gone = _key(tag)
     ids = ids_with_tag(qs, tag)
     if not ids:
-        raise NotFound("No asset has this tag.")
+        raise NotFound("No asset has this department.")
     return _apply(request, qs, ids, lambda tags: [t for t in tags if _key(t) != gone])

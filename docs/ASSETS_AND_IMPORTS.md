@@ -2,24 +2,24 @@
 
 ## Assets
 
-Open **Assets** in the left menu. The list shows every asset you can see, with search (name, any identifier, tag), filters (organisation, type, environment, criticality) and four tabs: All, Onboarded, Not onboarded, Archived. Click a row for the detail panel.
+Open **Assets** in the left menu. The list shows every asset you can see, with search (name, any identifier, department), filters (organisation, type, environment, criticality) and four tabs: All, Onboarded, Not onboarded, Archived. Click a row for the detail panel.
 
-- **New asset** (Super Admin): choose the organisation, name, type, environment, criticality, tags and one or more identifiers.
+- **New asset** (Super Admin): choose the organisation, name, type, environment, criticality, departments and one or more identifiers.
 - On the list, tick assets (desktop) and use **Archive selected**, **Unarchive selected** or **Onboard selected**.
 - **Edit details**, **Archive** and **Delete** are in the detail panel. A deleted asset is gone for good, so deleting is refused while an engagement or a finding uses it: archive it, or merge it into another asset.
 - Pentesters and remediation users see only assets of engagements they work on, and cannot change assets.
 
-### Tags
+### Departments
 
-Tags group assets, for example by department (`service-delivery`, `netops`). Tags are compared without regard to case. A tag exists while at least one asset has it; there is no separate tag list to fill in first.
+Departments group assets, for example (`service-delivery`, `netops`). Department names are compared without regard to case. A department exists while at least one asset has it; there is no separate list to fill in first.
 
-- **Add:** in **New asset**, **Edit details**, the asset side panel (**Add tag**) or **Tag selected** on ticked assets. Answer **Add to an existing tag?**: Yes shows the tags in use, No lets you type a new one. A CSV import takes them from the `Tags` column (semicolon separated), which the template includes.
-- **See:** the **Tags** column of the list, the side panel, an engagement's **Scope & assets** tab and the import preview.
-- **Filter and count:** click a tag (or **Untagged**) above the list. The numbers on All, Onboarded, Not onboarded and Archived then count that group only (within the chosen organisation).
-- **Remove from some assets:** tick them, choose **Tag selected**, tick the tags under *Remove tags*.
-- **Rename or delete everywhere:** **Manage tags**. It applies to the organisation chosen in the filter, or to all organisations. Renaming onto an existing tag merges the two. Deleting a tag keeps the assets.
+- **Add:** in **New asset**, **Edit details**, the asset side panel (**Add department**) or **Set departments** on ticked assets. Answer **Add to an existing department?**: Yes shows the departments in use, No lets you type a new one. A CSV import takes them from the `Departments` column (semicolon separated), which the template includes. Files with a `Tags` column still work.
+- **See:** the **Departments** column of the list, the side panel, an engagement's **Scope & assets** tab and the import preview.
+- **Filter and count:** click a department (or **No department**) above the list. The numbers on All, Onboarded, Not onboarded and Archived then count that group only (within the chosen organisation).
+- **Remove from some assets:** tick them, choose **Set departments**, tick them under *Remove departments*.
+- **Rename or delete everywhere:** **Manage departments**. It applies to the organisation chosen in the filter, or to all organisations. Renaming onto an existing department merges the two. Deleting a department keeps the assets.
 
-Archived assets are never changed; they are listed as skipped, so a tag can stay on them until they are unarchived. Adding, renaming and deleting tags needs `assets.update` (Super Admin by default) and is written to the audit log.
+Archived assets are never changed; they are listed as skipped, so a department can stay on them until they are unarchived. Adding, renaming and deleting departments needs `assets.update` (Super Admin by default) and is written to the audit log.
 
 ### Identifiers
 
@@ -64,7 +64,7 @@ Super Admin only. Open the user, **Deactivate** the account first, then **Delete
 
 ## Departments
 
-Open **Departments** for open findings, overdue and risk accepted per tag. Numbers link to the findings list while all organisations are shown. A report can be limited to departments.
+Open **Departments** for open findings, overdue and risk accepted per department. Numbers link to the findings list while all organisations are shown. A report can be limited to departments.
 
 ## Scanner files
 

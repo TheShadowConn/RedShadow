@@ -276,9 +276,9 @@ class ImportJobViewSet(ScopedModelViewSet):
     @action(detail=False, methods=["get"], url_path="asset-template.csv", url_name="asset-template")
     def asset_template(self, request):
         # Six plain columns. Identifiers holds IPs, hostnames, URLs and so on, several per cell separated by
-        # semicolons; the kind of each is detected. Tags (for example the owning department) are also
+        # semicolons; the kind of each is detected. Departments (the teams that own the asset) are also
         # separated by semicolons and may be left empty. Other asset columns exist but the template does not need them.
-        header = ["Name", "Asset type", "Environment", "Criticality", "Identifiers", "Tags"]
+        header = ["Name", "Asset type", "Environment", "Criticality", "Identifiers", "Departments"]
         examples = [
             ["Acme shop", "Web application", "prod", "high", "https://shop.acme.test", "IT Help Desk; Security"],
             ["Web 01", "Host", "prod", "medium", "10.0.0.5; web01.acme.test", "Network Engineering"],

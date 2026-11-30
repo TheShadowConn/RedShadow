@@ -122,7 +122,7 @@ export function FindingsList({ engagement }: { engagement?: Engagement }) {
           {(f.tag || f.untagged) && (
             <div className="flex flex-wrap items-center gap-2">
               <span className="label">Department</span>
-              <TagList tags={[f.tag || "Untagged"]} onRemove={() => update({ tag: "", untagged: false })} />
+              <TagList tags={[f.tag || "No department"]} onRemove={() => update({ tag: "", untagged: false })} />
             </div>
           )}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1">

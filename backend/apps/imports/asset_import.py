@@ -128,7 +128,7 @@ class AssetRowValidator:
 
         tags = [t for t in ident.split_cell(self.cell(raw, "tags")) if t]
         if len(tags) > MAX_TAGS or any(len(t) > 40 for t in tags):
-            _err(errors, "tags", "invalid_tags", f"Use at most {MAX_TAGS} tags of 40 characters.")
+            _err(errors, "tags", "invalid_tags", f"Use at most {MAX_TAGS} departments of 40 characters.")
             tags = []
         out["tags"] = list({t.casefold(): t for t in reversed(tags)}.values())[::-1]
         return out, errors
