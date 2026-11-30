@@ -13,16 +13,16 @@ RUN apt-get update \
     && mkdir -p /data/media /data/beat /data/staging \
     && chown -R app:app /data
 WORKDIR /app
-COPY requirements.txt requirements-dev.txt ./
+COPY requirements.txt requirements-dev.txt constraints.txt ./
 
 FROM base AS test
-RUN pip install -r requirements-dev.txt
+RUN pip install -r requirements-dev.txt -c constraints.txt
 COPY . .
 USER app
 CMD ["pytest", "-q"]
 
 FROM base AS prod
-RUN pip install -r requirements.txt
+RUN pip install -r requirements.txt -c constraints.txt
 COPY . .
 USER app
 EXPOSE 8000

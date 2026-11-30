@@ -39,4 +39,10 @@ if [ "${TLS_MODE:-selfsigned}" = "selfsigned" ]; then
         echo "generated self-signed certificate for ${SAN}"
     fi
 fi
+# nginx mounts only this copy, so it never sees the passwords or keys. Refreshed on every start.
+rm -f /nginxtls/tls.crt /nginxtls/tls.key
+if [ "${TLS_MODE:-selfsigned}" = "selfsigned" ]; then
+    cp "$DIR/tls/tls.crt" "$DIR/tls/tls.key" /nginxtls/
+    chmod 0444 /nginxtls/tls.crt /nginxtls/tls.key
+fi
 echo "secrets ready"
