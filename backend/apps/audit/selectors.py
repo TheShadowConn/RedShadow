@@ -13,7 +13,7 @@ from django.db.models import CharField, OuterRef, Q, Subquery
 from django.db.models.functions import Cast
 
 from apps.engagements.selectors import scope_engagements
-from apps.findings.selectors import scope_findings
+from apps.findings.selectors import narrowed_engagement_ids, scope_findings
 from apps.rbac.authz import user_permissions
 
 from .models import AuditEvent
@@ -32,6 +32,7 @@ def scope_audit(user):
     if not engagements:
         return AuditEvent.objects.none()
     drafts = set(scope_engagements(user, "findings.view_draft").values_list("pk", flat=True))
+    drafts -= narrowed_engagement_ids(user, drafts)  # other people's findings stay hidden
     technical = set(scope_engagements(user, "finding_notes.technical").values_list("pk", flat=True))
 
     visible_findings = scope_findings(user).annotate(_s=Cast("pk", CharField())).values("_s")

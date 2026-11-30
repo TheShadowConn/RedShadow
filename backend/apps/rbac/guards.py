@@ -21,6 +21,13 @@ def deny(request, action: str, reason: str, entity=None, metadata: dict | None =
     raise PermissionDenied(reason)
 
 
+_SCOPE_RANK = {"assigned": 0, "own": 1, "all": 2}  # "own" is "assigned" plus what the user reported
+
+
+def wider_finding_scope(granted: str, held: str) -> bool:
+    return _SCOPE_RANK[granted] > _SCOPE_RANK[held]
+
+
 def assert_not_self(request, actor, target, action: str) -> None:
     if actor.pk == target.pk:
         deny(request, action, "You cannot change your own role, access or account state.", target)
@@ -40,6 +47,8 @@ def assert_can_grant_role(request, actor, role, action: str, entity=None) -> Non
         deny(request, action, "You cannot grant a role with more permissions than you have.", entity)
     if role.all_engagements and not actor.role.all_engagements:
         deny(request, action, "You cannot grant access to all engagements.", entity)
+    if wider_finding_scope(role.finding_scope, actor.role.finding_scope):
+        deny(request, action, "You cannot grant access to more findings than you have.", entity)
 
 
 def active_super_admin_count() -> int:

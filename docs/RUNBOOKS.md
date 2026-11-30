@@ -27,7 +27,7 @@ See `BACKUP_RESTORE.md`. `make drill` proves it on a throwaway project: database
 
 ## Secrets
 
-All secrets live in the `secrets` volume (`secret_key`, `mfa_key`, database and Redis passwords, TLS key). Losing `mfa_key` makes every enrolled MFA secret unreadable (admin reset needed); losing `secret_key` signs everyone out. They are inside `secrets.tgz` of each backup.
+All secrets live in the `secrets` volume (`secret_key`, `mfa_key`, database and Redis passwords, TLS key). nginx does not mount it: `secrets-init` copies only the self-signed certificate and key into the `nginxtls` volume on every start. Losing `mfa_key` makes every enrolled MFA secret unreadable (admin reset needed); losing `secret_key` signs everyone out. They are inside `secrets.tgz` of each backup.
 
 Rotate a database password: change it in Postgres (`ALTER ROLE`), write the same value to the file in the `secrets` volume, `docker compose restart backend worker reports-worker beat`.
 

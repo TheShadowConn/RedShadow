@@ -14,7 +14,7 @@ from apps.core.errors import Conflict
 from apps.notifications import services as inbox
 from apps.organisations.models import Asset
 from apps.rbac.authz import engagement_permissions, has_engagement_perm, role_permission_codes, user_permissions
-from apps.rbac.guards import deny
+from apps.rbac.guards import deny, wider_finding_scope
 
 from .models import (
     Engagement,
@@ -385,6 +385,21 @@ def _assert_can_manage_role(request, actor, eng: Engagement, role, action: str) 
         _refuse(action, "You cannot grant a role with more permissions than you have.", eng)
 
 
+def _member_scope(user, role_override, finding_scope: str) -> str:
+    return finding_scope or (role_override or user.role).finding_scope
+
+
+def _assert_can_grant_scope(request, actor, eng: Engagement, scope: str, action: str) -> None:
+    """Nobody hands out sight of more findings on an engagement than they have there."""
+    if actor.role.all_engagements:
+        held = actor.role.finding_scope
+    else:
+        own = EngagementMembership.objects.select_related("role_override").get(engagement=eng, user=actor)
+        held = _member_scope(actor, own.role_override, own.finding_scope)
+    if wider_finding_scope(scope, held):
+        _refuse(action, "You cannot grant access to more findings than you have.", eng)
+
+
 @refusals_audited
 def add_member(request, actor, eng: Engagement, user: User, role_override, finding_scope: str) -> EngagementMembership:
     with transaction.atomic():
@@ -398,6 +413,8 @@ def add_member(request, actor, eng: Engagement, user: User, role_override, findi
         _assert_can_manage_role(request, actor, eng, user.role, "engagement.member_denied")
         if role_override is not None:
             _assert_can_manage_role(request, actor, eng, role_override, "engagement.member_denied")
+        scope = _member_scope(user, role_override, finding_scope)
+        _assert_can_grant_scope(request, actor, eng, scope, "engagement.member_denied")
         try:
             with transaction.atomic():
                 member = EngagementMembership.objects.create(
@@ -427,6 +444,7 @@ def update_member(request, actor, eng: Engagement, member: EngagementMembership,
         if member.user_id == actor.pk:
             _refuse("engagement.member_denied", "You cannot change your own access.", eng)
         _assert_can_manage_role(request, actor, eng, member.effective_role, "engagement.member_denied")
+        before = _member_scope(member.user, member.role_override, member.finding_scope)
         changes = {}
         if "role_override" in data and data["role_override"] != member.role_override:
             if data["role_override"] is not None:
@@ -439,6 +457,9 @@ def update_member(request, actor, eng: Engagement, member: EngagementMembership,
         if "finding_scope" in data and data["finding_scope"] != member.finding_scope:
             changes["finding_scope"] = [member.finding_scope or None, data["finding_scope"] or None]
             member.finding_scope = data["finding_scope"]
+        after = _member_scope(member.user, member.role_override, member.finding_scope)
+        if wider_finding_scope(after, before):  # narrowing, or leaving it as it is, is always allowed
+            _assert_can_grant_scope(request, actor, eng, after, "engagement.member_denied")
         if changes:
             member.save()
             audit.record("engagement.member_updated", request=request, entity=eng, engagement=eng,
