@@ -60,7 +60,7 @@ The comparison is general. Check any tool against your own needs.
 - **Findings**: CVSS 3.1 and 4.0 scoring, CWE picker, templates, evidence upload with safe file handling, notes and a full timeline.
 - **Remediation and verification**: assignment, SLA due dates, remediation queue, retest rounds, verification with required notes, risk acceptance, automatic reopen on expiry.
 - **Import and export**: CSV import with column mapping, validation, duplicate detection and safe transactions; Nessus, Burp and Nmap import; CSV export of findings and assets.
-- **Departments**: tag assets by team and see open, overdue and risk-accepted findings per department.
+- **Departments**: assign assets to teams and see open, overdue and risk-accepted findings per department.
 - **Backup and restore**: one encrypted file from the app, restored into a fresh installation.
 - **Reports**: client-facing and internal PDFs with covers, document control, charts and a styled template editor.
 - **Access control**: four roles (Super Admin, Pentester, Remediation Owner, External Vendor), custom roles, and object-level scoping enforced on the server.
@@ -69,7 +69,7 @@ The comparison is general. Check any tool against your own needs.
 
 ## Assets and imports
 
-Group assets with tags: add them to many assets at once, rename, merge or delete them, and filter the list to count what one team has onboarded.
+Group assets by department: add departments to many assets at once, rename, merge or delete them, and filter the list to count what one team has onboarded.
 
 Assets can have several identifiers (IP address, hostname, domain, URL ...). Each identifier belongs to one asset per organisation, so the same system is never created twice. Import assets from CSV without onboarding them first: rows are matched by identifier, new assets arrive not onboarded, and a Super Admin onboards them later. Failed or partly failed imports can be corrected and re-uploaded into the same import, retried, or deleted, and deactivated users can be deleted with safeguards.
 

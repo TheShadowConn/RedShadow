@@ -109,7 +109,7 @@ function RunningNow({ d }: { d: Dashboard }) {
 
 function Panel({ title, children, wide, action }: { title: string; children: ReactNode; wide?: boolean; action?: ReactNode }) {
   return (
-    <section className={`card card-pad ${wide ? "lg:col-span-2" : ""}`}>
+    <section className={`card card-pad min-w-0 basis-full ${wide ? "" : "grow lg:basis-[calc(50%-0.75rem)]"}`}>
       <div className="mb-4 flex items-center justify-between gap-3"><h2 className="text-xl">{title}</h2>{action}</div>
       {children}
     </section>
@@ -204,7 +204,7 @@ function Body({ d }: { d: Dashboard }) {
       </div>
       {empty && <div className="card"><EmptyState title="Nothing to show yet" body={kind === "remediation" ? "Findings assigned to you appear here once they are published." : kind === "vendor" ? "Findings you report or import on your engagements appear here." : "Create an engagement and add findings to see numbers here."} /></div>}
       {!empty && (
-        <div className="grid gap-4 sm:gap-6 lg:grid-cols-2">
+        <div className="flex flex-wrap gap-4 sm:gap-6">{/* a card left alone in its row stretches to fill it */}
           <Panel title="Open by severity"><SeverityBars counts={f.open_by_severity} mine={false} /></Panel>
           <Panel title="All findings by status"><StatusStrip counts={f.by_status} /></Panel>
           <Panel title="Opened and closed, last 12 weeks" wide><TrendChart data={d.trend} /></Panel>

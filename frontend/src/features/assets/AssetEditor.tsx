@@ -121,7 +121,7 @@ export function AssetEditor({ asset, org, onClose, onSaved }: { asset?: Asset; o
           <Field label="Criticality" hint="1 is lowest, 5 is business critical." error={fieldError(save.error, "criticality")}>{(p) => <Select {...p} value={f.criticality} onChange={set("criticality")}>{[1, 2, 3, 4, 5].map((n) => <option key={n} value={n}>{n}</option>)}</Select>}</Field>
         </div>
         <fieldset className="m-0 flex flex-col gap-3 border-0 p-0">
-          <legend className="label mb-1">Tags</legend>
+          <legend className="label mb-1">Departments</legend>
           <p className="m-0 text-[14px] text-muted">Group assets by the department or team that owns them.</p>
           {fieldError(save.error, "tags") && <p className="field-error m-0" role="alert">{fieldError(save.error, "tags")}</p>}
           <TagPicker value={tags} onChange={setTags} known={known} draft={tagDraft} onDraft={setTagDraft} />

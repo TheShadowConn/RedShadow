@@ -235,7 +235,7 @@ function PreviewStep({ job, onDone, onChangeColumns }: { job: ImportJob; onDone:
                   <div className="flex flex-col gap-1 text-[15px]">
                     <p className="m-0 text-muted">{ACTION_TEXT[r.asset.action] ?? r.asset.action}{r.asset.asset && <> <Link to={`/assets?asset=${r.asset.asset.id}`} className="text-accent hover:underline">{r.asset.asset.name}</Link></>}{r.asset.target_line ? ` (line ${r.asset.target_line})` : ""}</p>
                     <p className="m-0 flex flex-wrap gap-x-3 gap-y-1">{r.asset.identifiers.map((i) => <span key={i.value} className="mono text-[13px] break-all">{i.value}</span>)}</p>
-                    {!!r.asset.tags?.length && <div className="flex flex-wrap items-center gap-2"><span className="label">Tags</span><TagList tags={r.asset.tags} /></div>}
+                    {!!r.asset.tags?.length && <div className="flex flex-wrap items-center gap-2"><span className="label">Departments</span><TagList tags={r.asset.tags} /></div>}
                   </div>
                 )}
                 <RowDetails row={r} headers={job.headers} />

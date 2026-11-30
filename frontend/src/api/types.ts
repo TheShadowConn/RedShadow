@@ -473,7 +473,7 @@ export const ASSET_IMPORT_FIELDS = [
   ["type", "Asset type", "Optional: guessed from the identifiers when empty"],
   ["environment", "Environment", "prod, staging or dev. Empty means production"],
   ["criticality", "Criticality", "1 to 5, or low, medium, high, critical"],
-  ["tags", "Tags", "Separated by semicolons"],
+  ["tags", "Departments", "Separated by semicolons"],
   ["ip", "IP address", "One or more per cell"],
   ["hostname", "Hostname", "One or more per cell"],
   ["domain", "Domain", "One or more per cell"],

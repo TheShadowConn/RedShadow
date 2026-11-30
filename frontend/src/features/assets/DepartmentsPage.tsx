@@ -54,7 +54,7 @@ export function DepartmentsPage() {
 
   return (
     <>
-      <PageHeader title="Departments" lead="Open findings for each department, taken from the tags on your assets. An asset with two tags counts in both rows; the total counts it once." />
+      <PageHeader title="Departments" lead="Open findings for each department, taken from your assets. An asset with two departments counts in both rows; the total counts it once." />
       <div className="card overflow-hidden">
         {can("organisations.view") && (
           <div className="border-b border-line p-4">
@@ -66,7 +66,7 @@ export function DepartmentsPage() {
         )}
         {q.isPending && <LoadingRows rows={4} />}
         {q.isError && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
-        {data && data.rows.length === 0 && <EmptyState title="Nothing to show yet" body="Add tags to your assets to see findings by department." />}
+        {data && data.rows.length === 0 && <EmptyState title="Nothing to show yet" body="Add departments to your assets to see findings by department." />}
         {data && data.rows.length > 0 && (
           <div className="table-scroll">
             <table className="data-table min-w-[860px]">
@@ -85,7 +85,7 @@ export function DepartmentsPage() {
                 {data.rows.map((r) => (
                   <tr key={r.tag ?? ""} className="!cursor-default">
                     <td className="wrap font-medium">
-                      {can("assets.view") ? <Link className="inline-flex min-h-8 items-center hover:underline" to={`/assets?${r.tag === null ? "untagged=true" : `tag=${encodeURIComponent(r.tag)}`}`}>{r.tag ?? "Untagged"}</Link> : (r.tag ?? "Untagged")}
+                      {can("assets.view") ? <Link className="inline-flex min-h-8 items-center hover:underline" to={`/assets?${r.tag === null ? "untagged=true" : `tag=${encodeURIComponent(r.tag)}`}`}>{r.tag ?? "No department"}</Link> : (r.tag ?? "No department")}
                     </td>
                     {cells(r, true)}
                   </tr>

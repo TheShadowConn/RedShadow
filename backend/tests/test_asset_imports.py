@@ -114,7 +114,7 @@ class TestUploadAndMapping:
         r = admin_client.get(f"{API}/imports/asset-template.csv")
         text = b"".join(r.streaming_content).decode()
         assert r.status_code == 200
-        assert text.splitlines()[0].strip() == "Name,Asset type,Environment,Criticality,Identifiers,Tags"
+        assert text.splitlines()[0].strip() == "Name,Asset type,Environment,Criticality,Identifiers,Departments"
         assert len(text.splitlines()) == 4
 
     def test_template_imports_as_downloaded(self, w, admin_client):

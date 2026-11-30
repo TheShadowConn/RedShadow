@@ -26,13 +26,13 @@ export function TagSelectedDialog({ assets, known, onClose, onDone }: { assets: 
   const submit = (e: FormEvent) => { e.preventDefault(); if (add.length || remove.size) save.mutate(); };
 
   return (
-    <Modal open onClose={onClose} title={`Tag ${plural(assets.length)}`}>
+    <Modal open onClose={onClose} title={`Departments for ${plural(assets.length)}`}>
       <form className="space-y-5 p-6" onSubmit={submit}>
         <TagPicker value={picked} onChange={setPicked} known={names} draft={draft} onDraft={setDraft} />
         {fieldError(save.error, "add") && <p className="field-error m-0" role="alert">{fieldError(save.error, "add")}</p>}
         {present.length > 0 && (
           <fieldset className="m-0 border-0 p-0">
-            <legend className="mb-2 font-medium">Remove tags</legend>
+            <legend className="mb-2 font-medium">Remove departments</legend>
             <div className="flex flex-wrap gap-x-5 gap-y-2">
               {present.map((t) => <label key={t} className="check"><input type="checkbox" checked={remove.has(t)} onChange={() => toggle(t)} /> {t}</label>)}
             </div>
@@ -41,7 +41,7 @@ export function TagSelectedDialog({ assets, known, onClose, onDone }: { assets: 
         <ErrorNote error={save.error} />
         <div className="flex flex-wrap justify-end gap-3">
           <Button onClick={onClose}>Cancel</Button>
-          <Button type="submit" variant="primary" loading={save.isPending} disabled={add.length === 0 && remove.size === 0}>Save tags</Button>
+          <Button type="submit" variant="primary" loading={save.isPending} disabled={add.length === 0 && remove.size === 0}>Save departments</Button>
         </div>
       </form>
     </Modal>
@@ -78,10 +78,10 @@ export function ManageTagsDialog({ tags, organisation, organisationName, onClose
 
   return (
     <>
-      <Modal open={!removing} onClose={() => { if (!removing) onClose(); }} title="Manage tags">
+      <Modal open={!removing} onClose={() => { if (!removing) onClose(); }} title="Manage departments">
         <div className="space-y-4 p-6">
           <p className="m-0 text-muted">
-            Changes apply to every asset {organisationName ? `of ${organisationName}` : "in all organisations"}. To add a tag, tick assets in the list and choose Tag selected.
+            Changes apply to every asset {organisationName ? `of ${organisationName}` : "in all organisations"}. To add a department, tick assets in the list and choose Set departments.
           </p>
           {result && (
             <Alert tone={result.skipped.length ? "warn" : "ok"}>
@@ -89,13 +89,13 @@ export function ManageTagsDialog({ tags, organisation, organisationName, onClose
               {result.skipped.length > 0 && <ul className="m-0 mt-1 list-disc pl-5">{result.skipped.slice(0, 5).map((s) => <li key={s.id}>{s.name}: {s.reason}</li>)}</ul>}
             </Alert>
           )}
-          {tags.length === 0 && <p className="m-0">No tags yet.</p>}
+          {tags.length === 0 && <p className="m-0">No departments yet.</p>}
           <ul className="m-0 list-none divide-y divide-line p-0">
             {tags.map((t) => (
               <li key={t.tag} className="py-3">
                 {editing === t.tag ? (
                   <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); if (name.trim() && name.trim() !== t.tag) rename.mutate(t.tag); }}>
-                    <Field label={`New name for ${t.tag}`} hint={merges ? "That tag exists. The two will be merged." : undefined} error={fieldError(rename.error, "new_name")}>
+                    <Field label={`New name for ${t.tag}`} hint={merges ? "That department exists. The two will be merged." : undefined} error={fieldError(rename.error, "new_name")}>
                       {(p) => <TextInput {...p} autoFocus maxLength={40} value={name} onChange={(e) => setName(e.target.value)} />}
                     </Field>
                     <ErrorNote error={rename.error} />
@@ -123,9 +123,9 @@ export function ManageTagsDialog({ tags, organisation, organisationName, onClose
       </Modal>
       <ConfirmDialog
         open={!!removing}
-        title={`Delete tag ${removing?.tag ?? ""}`}
-        body={`The tag is taken off ${plural(removing?.assets ?? 0)}${organisationName ? ` of ${organisationName}` : ""}. The assets stay. Archived assets keep it.`}
-        confirmLabel="Delete tag"
+        title={`Delete department ${removing?.tag ?? ""}`}
+        body={`The department is taken off ${plural(removing?.assets ?? 0)}${organisationName ? ` of ${organisationName}` : ""}. The assets stay. Archived assets keep it.`}
+        confirmLabel="Delete department"
         danger
         busy={remove.isPending}
         error={remove.error}

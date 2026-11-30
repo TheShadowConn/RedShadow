@@ -44,7 +44,8 @@ from .serializers import (
 
 EXPORT_MAX_ROWS = 50_000
 EXPORT_COLUMNS = [
-    "Name", "Asset type", "Environment", "Criticality", "Identifiers", "Tags", "Organisation", "Onboarded", "Archived",
+    "Name", "Asset type", "Environment", "Criticality", "Identifiers", "Departments", "Organisation", "Onboarded",
+    "Archived",
 ]  # fmt: skip
 
 

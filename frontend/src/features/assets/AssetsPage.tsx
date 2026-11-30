@@ -112,7 +112,7 @@ export function AssetsPage() {
           <>
             {can("assets.import") && can("imports.create") && <Link to="/imports?new=assets" className="btn btn-secondary"><Upload size={18} aria-hidden /> Import assets</Link>}
             {can("exports.csv") && <Button onClick={exportCsv} loading={exporting}><Download size={18} aria-hidden /> Export CSV</Button>}
-            {can("assets.update") && <Button onClick={() => setManaging(true)}><Tags size={18} aria-hidden /> Manage tags</Button>}
+            {can("assets.update") && <Button onClick={() => setManaging(true)}><Tags size={18} aria-hidden /> Manage departments</Button>}
             {can("assets.create") && <Button variant="primary" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /> New asset</Button>}
           </>
         }
@@ -135,7 +135,7 @@ export function AssetsPage() {
         <div className="grid grid-cols-2 gap-3 border-b border-line p-4 lg:grid-cols-4">
           <div className="relative col-span-2 lg:col-span-4">
             <Search size={18} className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted" aria-hidden />
-            <TextInput aria-label="Search assets" placeholder="Search name, IP, hostname, URL, tag" className="pl-11" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <TextInput aria-label="Search assets" placeholder="Search name, IP, hostname, URL, department" className="pl-11" value={search} onChange={(e) => setSearch(e.target.value)} />
           </div>
           <Select aria-label="Organisation" value={filters.organisation} onChange={setFilter("organisation")}>
             <option value="">All organisations</option>{orgs.data?.results.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
@@ -147,13 +147,13 @@ export function AssetsPage() {
 
         {!!(tags.data?.length || filters.tag || filters.untagged) && (
           <div className="flex flex-col gap-2 border-b border-line p-4">
-            <span className="label">Tags</span>
-            <div className="flex max-h-36 flex-wrap gap-2 overflow-y-auto" role="group" aria-label="Filter by tag">
+            <span className="label">Departments</span>
+            <div className="flex max-h-36 flex-wrap gap-2 overflow-y-auto" role="group" aria-label="Filter by department">
               <button type="button" className="tag tag-pick" aria-pressed={!filters.tag && !filters.untagged} onClick={() => pickTag("")}>All</button>
               {tags.data?.filter((t) => t.assets > 0 || t.tag === filters.tag).map((t) => (
                 <button key={t.tag} type="button" className="tag tag-pick" aria-pressed={filters.tag === t.tag} onClick={() => pickTag(filters.tag === t.tag ? "" : t.tag)}>{t.tag} <span className="text-muted">{t.assets}</span></button>
               ))}
-              <button type="button" className="tag tag-pick" aria-pressed={!!filters.untagged} onClick={() => pickTag("", filters.untagged ? "" : "true")}>Untagged</button>
+              <button type="button" className="tag tag-pick" aria-pressed={!!filters.untagged} onClick={() => pickTag("", filters.untagged ? "" : "true")}>No department</button>
             </div>
           </div>
         )}
@@ -165,7 +165,7 @@ export function AssetsPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-raised px-4 py-2">
             <label className="check"><input type="checkbox" checked={rows.every((a) => picked.has(a.id))} onChange={(e) => setPicked(e.target.checked ? new Set(rows.map((a) => a.id)) : new Set())} /> Select all on this page{picked.size > 0 && <span className="text-muted">({picked.size} selected)</span>}</label>
             <div className="flex flex-wrap gap-2">
-              {can("assets.update") && scope !== "archived" && <Button size="sm" disabled={pickedRows.length === 0} onClick={() => setTagging(true)}>Tag selected</Button>}
+              {can("assets.update") && scope !== "archived" && <Button size="sm" disabled={pickedRows.length === 0} onClick={() => setTagging(true)}>Set departments</Button>}
               {canOnboard && <Button size="sm" variant="primary" onClick={() => { bulkRun.reset(); setBulk("onboard"); }}>Onboard selected</Button>}
               {can("assets.archive") && <Button size="sm" disabled={picked.size === 0} onClick={() => { bulkRun.reset(); setBulk(scope === "archived" ? "unarchive" : "archive"); }}>{scope === "archived" ? "Unarchive selected" : "Archive selected"}</Button>}
             </div>
@@ -184,7 +184,7 @@ export function AssetsPage() {
         {rows.length > 0 && (
           <>
             <div className="hidden overflow-x-auto md:block"><table className="data-table min-w-[920px]">
-              <thead><tr>{selectable && <th className="w-10"><span className="sr-only">Select</span></th>}<th>Asset</th><th>Identifiers</th><th>Tags</th><th>Organisation</th><th>Type</th><th className="hidden xl:table-cell">Env</th><th>Criticality</th><th>Engagements</th><th><span className="sr-only">Open</span></th></tr></thead>
+              <thead><tr>{selectable && <th className="w-10"><span className="sr-only">Select</span></th>}<th>Asset</th><th>Identifiers</th><th>Departments</th><th>Organisation</th><th>Type</th><th className="hidden xl:table-cell">Env</th><th>Criticality</th><th>Engagements</th><th><span className="sr-only">Open</span></th></tr></thead>
               <tbody>
                 {rows.map((a) => (
                   <tr key={a.id} onClick={() => open(a.id)}>
@@ -275,16 +275,16 @@ function AssetTagsSection({ a, editable }: { a: Asset; editable: boolean }) {
   return (
     <section className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 className="label m-0">Tags</h3>
-        {editable && !adding && <Button size="sm" onClick={() => { save.reset(); setAdding(true); }}><Plus size={16} aria-hidden /> Add tag</Button>}
+        <h3 className="label m-0">Departments</h3>
+        {editable && !adding && <Button size="sm" onClick={() => { save.reset(); setAdding(true); }}><Plus size={16} aria-hidden /> Add department</Button>}
       </div>
-      <TagList tags={a.tags} empty="No tags yet." busy={save.isPending} onRemove={editable ? (t) => save.mutate({ remove: [t] }) : undefined} />
+      <TagList tags={a.tags} empty="No departments yet." busy={save.isPending} onRemove={editable ? (t) => save.mutate({ remove: [t] }) : undefined} />
       {adding && (
         <form className="flex flex-col gap-4 rounded-md border border-line p-4" onSubmit={(e) => { e.preventDefault(); if (add.length) save.mutate({ add }); }}>
           <TagPicker value={picked} onChange={setPicked} known={available} draft={draft} onDraft={setDraft} />
           <div className="flex flex-wrap justify-end gap-3">
             <Button size="sm" onClick={reset}>Cancel</Button>
-            <Button size="sm" type="submit" variant="primary" loading={save.isPending} disabled={add.length === 0}>Save tags</Button>
+            <Button size="sm" type="submit" variant="primary" loading={save.isPending} disabled={add.length === 0}>Save departments</Button>
           </div>
         </form>
       )}

@@ -154,7 +154,7 @@ class _TagNameField(serializers.CharField):
     def to_internal_value(self, data):
         value = super().to_internal_value(data)
         if "," in value or ";" in value:
-            raise serializers.ValidationError("A tag cannot contain a comma or a semicolon.")
+            raise serializers.ValidationError("A department name cannot contain a comma or a semicolon.")
         return value
 
 
@@ -165,7 +165,7 @@ class AssetTagAssignSerializer(StrictSerializer):
 
     def validate(self, attrs):
         if not attrs.get("add") and not attrs.get("remove"):
-            raise serializers.ValidationError({"add": ["Give a tag to add or remove."]})
+            raise serializers.ValidationError({"add": ["Give a department to add or remove."]})
         return attrs
 
 
