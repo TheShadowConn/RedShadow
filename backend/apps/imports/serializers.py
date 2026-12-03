@@ -39,6 +39,7 @@ class ImportJobSerializer(serializers.ModelSerializer):
             "file_sha256",
             "encoding",
             "delimiter",
+            "source_format",
             "headers",
             "sample",
             "status",

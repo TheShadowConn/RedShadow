@@ -22,3 +22,13 @@ OWASP ZAP (XML or JSON report export) and Nuclei (JSON, one object per line or a
 way, in `apps/imports/scans.py`. JSON carries no entity-expansion risk, so it is parsed with the standard
 library; the file-size and drafts-only rules above are unchanged. Like Nmap, both are findings-only (they name
 no hosts worth onboarding as assets on their own) — attempting to import either as assets is refused.
+
+### Addendum (2026-12-03): source per finding
+
+Every `ImportJob` now records the exact scanner that produced it (`source_format`: `csv`, `nessus`, `burp`,
+`nmap`, `zap` or `nuclei`), detected once during parsing in `apps/imports/scans.py` and `parsing.py` rather than
+re-sniffed from the file name later. `Finding` already carried `source` (manual, template, import) and an
+`import_job` FK; no new field was added to `Finding` itself — `apps.imports.models.finding_source_label(source,
+import_job)` turns the two into one label ("Manual", "Template", "CSV import", "Nessus", "Burp Suite", "Nmap",
+"OWASP ZAP", "Nuclei"), shared by the findings list/detail serializers and the CSV export so the three places
+can never drift from each other.

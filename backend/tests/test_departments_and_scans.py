@@ -8,7 +8,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 
 from apps.findings.models import Finding
 from apps.imports import scans
-from apps.imports.models import ImportJob
+from apps.imports.models import ImportJob, finding_source_label
 from apps.imports.parsing import ParseError
 from apps.organisations import services as org_services
 from apps.organisations.models import Asset
@@ -209,6 +209,30 @@ class TestScanImport:
                 assert commit(client, job).status_code == 202
         (finding,) = Finding.objects.filter(engagement=w.eng_a)
         assert (finding.status, finding.severity, finding.asset_id) == ("draft", "high", w.asset_a.pk)
+        assert finding_source_label(finding.source, finding.import_job) == "Burp Suite"
+
+    @pytest.mark.parametrize(
+        "data,name,expected_format",
+        [(NESSUS, "scan.nessus", "nessus"), (BURP, "scan.xml", "burp"), (ZAP_XML, "zap.xml", "zap"),
+         (ZAP_JSON, "zap.json", "zap"), (NUCLEI, "nuclei.json", "nuclei")],
+    )  # fmt: skip
+    def test_source_format_is_recorded_per_scanner(self, w, data, name, expected_format):
+        client = signed_in(w.p1)
+        r = send(client, data, name, engagement=str(w.eng_a.pk))
+        assert r.status_code == 201, r.content
+        job = ImportJob.objects.get(pk=r.json()["id"])
+        assert job.source_format == expected_format
+
+    def test_csv_source_format_and_label(self, w, admin_client):
+        csv_data = b"Title,Severity\r\nSQL injection,High\r\n"
+        r = admin_client.post(
+            f"{API}/imports", {"file": SimpleUploadedFile("f.csv", csv_data, "text/csv"), "engagement": str(w.eng_a.pk)},
+            format="multipart",
+        )
+        job = ImportJob.objects.get(pk=r.json()["id"])
+        assert job.source_format == "csv"
+        assert finding_source_label("import", job) == "CSV import"
+        assert finding_source_label("manual", None) == "Manual"
 
     def test_include_info_survives_mapping(self, w):
         client = signed_in(w.p1)

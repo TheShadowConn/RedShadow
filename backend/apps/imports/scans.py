@@ -75,12 +75,12 @@ def parse(data: bytes, kind: str, *, include_info: bool = False, known_cwes: set
                     "This is not a Nessus (.nessus), Burp (XML issues), Nmap (-oX) or ZAP (XML) file."
                 )
         elif head in (b"{", b"["):
-            findings, reader = _json, "json"
+            findings, reader = _json, _sniff_json_reader(data)
         else:
             raise ParseError("This is not a Nessus, Burp, Nmap, ZAP or Nuclei scan file.")
         if reader == "nmap" and kind != "assets":
             raise ParseError("Nmap results list hosts and ports, not vulnerabilities. Import this file as assets.")
-        if reader in ("json", "zap") and kind == "assets":
+        if reader in ("zap", "nuclei") and kind == "assets":
             raise ParseError("This file lists vulnerabilities, not hosts. Import it as findings.")
 
         hosts: dict[tuple, Host] = {}
@@ -112,7 +112,7 @@ def parse(data: bytes, kind: str, *, include_info: bool = False, known_cwes: set
         headers = FINDING_HEADERS
         if not rows:
             raise ParseError("The scan has no results to import. Informational results are left out unless you ask.")
-    return Parsed(encoding="xml", delimiter="", headers=list(headers), rows=iter(enumerate(rows, 1)))
+    return Parsed(encoding="xml", delimiter="", headers=list(headers), rows=iter(enumerate(rows, 1)), reader=reader)
 
 
 def _root_tag(data: bytes) -> str:
@@ -335,6 +335,15 @@ def _nuclei_item(item: dict):
 
 def _looks_like_nuclei(item) -> bool:
     return isinstance(item, dict) and ("template-id" in item or "info" in item)
+
+
+def _sniff_json_reader(data: bytes) -> str:
+    """"zap" for a ZAP JSON report, "nuclei" for anything else (a lone bad line still fails inside _json)."""
+    try:
+        parsed = json.loads(data.decode("utf-8-sig"))
+    except (UnicodeDecodeError, json.JSONDecodeError):
+        return "nuclei"
+    return "zap" if isinstance(parsed, dict) and isinstance(parsed.get("site"), list) else "nuclei"
 
 
 def _json(data: bytes):

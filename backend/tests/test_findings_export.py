@@ -72,7 +72,7 @@ class TestExport:
     def test_formula_cells_are_neutralised(self, w, p1c):
         make(p1c, w.eng_a, title='=HYPERLINK("http://x")', description="+cmd")
         row = table(p1c.get(URL))[1]
-        assert row[3].startswith("'=") and row[16].startswith("'+")
+        assert row[3].startswith("'=") and row[17].startswith("'+")
 
     def test_role_without_export_permission_is_refused(self, w):
         no = make_user("noexp@example.com", make_role("NoExport", ["engagements.view", "findings.view"]))

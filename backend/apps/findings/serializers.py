@@ -9,6 +9,7 @@ from apps.core.fields import ScopedPrimaryKeyField
 from apps.core.serializers import StrictSerializer
 from apps.engagements.models import Engagement
 from apps.engagements.selectors import scope_engagements
+from apps.imports.models import finding_source_label
 from apps.organisations.models import Asset
 from apps.organisations.selectors import scope_assets
 from apps.rbac.authz import engagement_permissions
@@ -34,6 +35,8 @@ def _user_ref(u):
     return {"id": u.pk, "display_name": u.display_name, "email": u.email} if u else None
 
 
+
+
 class FindingListSerializer(serializers.ModelSerializer):
     engagement = serializers.SerializerMethodField()
     asset = serializers.SerializerMethodField()
@@ -41,19 +44,23 @@ class FindingListSerializer(serializers.ModelSerializer):
     remediation_owner = serializers.SerializerMethodField()
     is_overdue = serializers.SerializerMethodField()
     needs_review = serializers.SerializerMethodField()
+    source_label = serializers.SerializerMethodField()
 
     class Meta:
         model = Finding
         fields = [
             "id", "ref", "engagement", "title", "severity", "cvss_score", "status", "asset", "cwe_id",
             "endpoint", "assigned_pentester", "remediation_owner", "discovered_at", "due_date", "is_overdue",
-            "needs_review", "version", "created_at", "updated_at",
+            "needs_review", "source", "source_label", "version", "created_at", "updated_at",
         ]  # fmt: skip
         read_only_fields = fields
 
     def get_engagement(self, obj):
         e = obj.engagement
         return {"id": e.pk, "ref": e.ref, "name": e.name}
+
+    def get_source_label(self, obj):
+        return finding_source_label(obj.source, obj.import_job)
 
     def get_is_overdue(self, obj):
         return bool(obj.due_date and obj.status in lifecycle.OVERDUE_STATUSES and obj.due_date < timezone.localdate())

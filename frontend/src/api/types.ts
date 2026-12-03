@@ -292,6 +292,8 @@ export type FindingRow = {
   discovered_at: string;
   due_date: string | null;
   is_overdue: boolean;
+  source: "manual" | "template" | "import";
+  source_label: string;
   version: number;
   created_at: string;
   updated_at: string;
@@ -321,6 +323,7 @@ export type Finding = FindingRow & {
   risk_accepted_until: string | null;
   risk_acceptance_reason: string;
   allowed_transitions: TransitionRule[];
+  imported_from: { file: string; at: string } | null;
 };
 
 /** A move the caller may make now. `needs` lists extra inputs: "expiry" or "duplicate_of". */

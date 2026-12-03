@@ -64,6 +64,8 @@ Imported assets are **not onboarded**: they cannot join an engagement and pentes
 
 Findings arrive as **drafts** for review. Informational results are left out unless you tick *Include informational results*. A host that is not an in-scope asset is reported on its row. Nmap files list hosts and ports only, so they can be imported as assets but not as findings. ZAP and Nuclei files list vulnerabilities, not hosts, so they can be imported as findings but not as assets. Open ports appear in the preview and are not saved.
 
+Every finding names its own source: **Manual**, **Template**, **CSV import**, or the exact scanner (**Nessus**, **Burp Suite**, **OWASP ZAP**, **Nuclei**). This shows on the findings list, on the finding page (with the uploaded file name), and in the CSV export, so a finding brought in by an automated scan is never mistaken for one entered or imported by hand.
+
 ## When an import has problems
 
 - **Problem report** lists the rows that were left out and why. *Row details* shows what the file said.

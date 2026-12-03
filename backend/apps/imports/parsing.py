@@ -22,6 +22,7 @@ class Parsed:
     delimiter: str
     headers: list[str]
     rows: Iterator[tuple[int, list[str]]]  # (line number, cells padded to the header width)
+    reader: str = "csv"  # which parser produced this: "csv", or the scanner kind (apps.imports.scans)
 
 
 def decode(data: bytes) -> tuple[str, str]:

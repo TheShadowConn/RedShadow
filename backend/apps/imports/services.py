@@ -223,6 +223,7 @@ def parse_job(job_id) -> None:
             status="parsed",
             encoding=parsed.encoding,
             delimiter=parsed.delimiter,
+            source_format=parsed.reader,
             headers=parsed.headers,
             sample=sample,
             counts={"total": total},
@@ -831,7 +832,7 @@ def reupload(request, actor, job: ImportJob, uploaded) -> ImportJob:
         job.storage_key = get_storage().save(data)
         job.file_purged_at = None
         job.status, job.error, job.finished_at, job.started_at = "uploaded", "", None, timezone.now()
-        job.headers, job.sample, job.counts, job.encoding, job.delimiter = [], [], {}, "", ""
+        job.headers, job.sample, job.counts, job.encoding, job.delimiter, job.source_format = [], [], {}, "", "", ""
         job.version += 1
         job.save()
         ImportAttempt.objects.create(
