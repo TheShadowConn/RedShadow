@@ -648,6 +648,7 @@ export const CURRENCIES = [
 ] as const;
 export type CostLine = {
   id: string; amount: string; currency: string; category: string; description: string; incurred_on: string;
+  scenarios: Array<{ id: string; name: string }>;
   created_by: { id: string; display_name: string; email: string } | null; created_at: string;
 };
 export type CostTotal = { currency: string; total: string; lines: number };

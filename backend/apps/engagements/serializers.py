@@ -229,12 +229,20 @@ class HistorySerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+class ScenarioRefSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EngagementScenario
+        fields = ["id", "name"]
+        read_only_fields = fields
+
+
 class CostSerializer(serializers.ModelSerializer):
     created_by = UserRefSerializer(read_only=True)
+    scenarios = ScenarioRefSerializer(many=True, read_only=True)
 
     class Meta:
         model = EngagementCost
-        fields = ["id", "amount", "currency", "category", "description", "incurred_on", "created_by", "created_at"]
+        fields = ["id", "amount", "currency", "category", "description", "incurred_on", "scenarios", "created_by", "created_at"]
         read_only_fields = fields
 
 
@@ -244,6 +252,7 @@ class CostCreateSerializer(StrictSerializer):
     category = serializers.ChoiceField(choices=CATEGORY_CODES, required=False, default="other")
     description = serializers.CharField(required=False, allow_blank=True, max_length=300, default="")
     incurred_on = serializers.DateField()
+    scenario_ids = serializers.ListField(child=serializers.UUIDField(), required=False, default=list)
 
 
 class CostUpdateSerializer(CostCreateSerializer):

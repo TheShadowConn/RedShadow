@@ -143,6 +143,7 @@ class EngagementCost(BaseModel):
     description = models.CharField(max_length=300, blank=True)
     incurred_on = models.DateField()
     created_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    scenarios = models.ManyToManyField("EngagementScenario", blank=True, related_name="costs")
 
     class Meta:
         ordering = ["-incurred_on", "-created_at"]

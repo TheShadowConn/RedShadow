@@ -5,6 +5,7 @@ from decimal import Decimal
 import pytest
 
 from apps.audit.models import AuditEvent
+from apps.engagements.models import EngagementScenario
 from apps.rbac.catalogue import PERMISSIONS
 from tests.conftest import make_role, make_user, signed_in
 from tests.test_findings import API
@@ -126,6 +127,40 @@ def test_agreement_date_hidden_from_viewer_without_cost_view(w, admin_client):
     user = make_user("sched@example.com", role)
     client = signed_in(user)
     assert client.get(f"{API}/engagements/{w.eng_a.pk}").json()["agreement_date"] is None
+
+
+def test_agreement_date_in_cost_report_by_engagement(w, admin_client):
+    admin_client.post(f"{API}/engagements/{w.eng_a.pk}/agreement-date", {"agreement_date": "2026-02-20", "version": w.eng_a.version}, format="json")
+    admin_client.post(curl(w.eng_a), line(), format="json")
+    row = next(r for r in admin_client.get(f"{API}/costs").json()["by_engagement"] if r["engagement"]["id"] == str(w.eng_a.pk))
+    assert row["agreement_date"] == "2026-02-20"
+
+
+# Scenario-based cost lines: tag which scenarios a cost line covers.
+
+
+def test_cost_line_can_tag_its_own_scenarios(w, admin_client):
+    s1 = EngagementScenario.objects.create(engagement=w.eng_a, name="Scenario 1")
+    s2 = EngagementScenario.objects.create(engagement=w.eng_a, name="Scenario 2")
+    r = admin_client.post(curl(w.eng_a), line(scenario_ids=[str(s1.pk), str(s2.pk)]), format="json")
+    assert r.status_code == 201
+    names = {s["name"] for s in r.json()["scenarios"]}
+    assert names == {"Scenario 1", "Scenario 2"}
+
+    cid = r.json()["id"]
+    r = admin_client.patch(curl(w.eng_a, cid), {"scenario_ids": [str(s1.pk)]}, format="json")
+    assert {s["name"] for s in r.json()["scenarios"]} == {"Scenario 1"}
+    assert AuditEvent.objects.filter(action="engagement.cost_updated", changes__scenarios__isnull=False).exists()
+
+    report = admin_client.get(f"{API}/costs").json()
+    item = next(i for i in report["items"] if i["id"] == cid)
+    assert item["scenarios"] == [{"id": str(s1.pk), "name": "Scenario 1"}]
+
+
+def test_cost_line_rejects_scenario_of_another_engagement(w, admin_client):
+    foreign = EngagementScenario.objects.create(engagement=w.eng_b, name="Foreign")
+    r = admin_client.post(curl(w.eng_a), line(scenario_ids=[str(foreign.pk)]), format="json")
+    assert r.status_code == 400
     role = make_role("Dash only", ["dashboards.admin", "engagements.view"], all_engagements=True)
     client = signed_in(make_user("dash@example.com", role))
     assert client.get(f"{API}/dashboards/admin").json()["costs"] is None

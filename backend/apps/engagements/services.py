@@ -559,14 +559,30 @@ def add_note(request, actor, eng: Engagement, body: str, visibility: str) -> Eng
 COST_FIELDS = ("amount", "currency", "category", "description", "incurred_on")
 
 
+def _scoped_scenarios(eng: Engagement, scenario_ids: list) -> list:
+    """The engagement's own scenarios named by id. Raises if any id is foreign or unknown."""
+    if not scenario_ids:
+        return []
+    from .models import EngagementScenario
+
+    rows = list(EngagementScenario.objects.filter(engagement=eng, pk__in=scenario_ids))
+    if len(rows) != len(set(scenario_ids)):
+        raise ValidationError({"scenario_ids": ["One or more scenarios do not belong to this engagement."]})
+    return rows
+
+
 def add_cost(request, actor, eng: Engagement, data: dict) -> EngagementCost:
     with transaction.atomic():
         eng = _lock(eng)
         _assert_writable(eng)
+        scenarios = _scoped_scenarios(eng, data.get("scenario_ids", []))
         cost = EngagementCost.objects.create(engagement=eng, created_by=actor, **{k: data[k] for k in COST_FIELDS})
+        if scenarios:
+            cost.scenarios.set(scenarios)
         audit.record("engagement.cost_added", request=request, entity=eng, engagement=eng,
                      metadata={"cost_id": str(cost.pk), "amount": cost.amount, "currency": cost.currency,
-                               "category": cost.category})  # fmt: skip
+                               "category": cost.category,
+                               "scenarios": [s.name for s in scenarios]})  # fmt: skip
     return cost
 
 
@@ -576,6 +592,13 @@ def update_cost(request, actor, eng: Engagement, cost: EngagementCost, data: dic
         _assert_writable(eng)
         cost = EngagementCost.objects.select_related("created_by").get(pk=cost.pk)
         changes = apply_changes(cost, data, COST_FIELDS)
+        if "scenario_ids" in data:
+            scenarios = _scoped_scenarios(eng, data["scenario_ids"])
+            before = sorted(s.name for s in cost.scenarios.all())
+            after = sorted(s.name for s in scenarios)
+            if before != after:
+                changes["scenarios"] = [before, after]
+            cost.scenarios.set(scenarios)
         if changes:
             cost.save()
             audit.record("engagement.cost_updated", request=request, entity=eng, engagement=eng,

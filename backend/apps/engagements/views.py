@@ -329,7 +329,7 @@ class EngagementViewSet(ScopedModelViewSet):
     @action(detail=True, methods=["get"], url_path="costs", pagination_class=None)
     def costs(self, request, pk=None):
         eng = self.get_object()
-        lines = EngagementCost.objects.filter(engagement=eng).select_related("created_by")
+        lines = EngagementCost.objects.filter(engagement=eng).select_related("created_by").prefetch_related("scenarios")
         totals = selectors.cost_totals(engagement=eng)
         return Response({"totals": totals, "items": CostSerializer(lines, many=True).data})
 
