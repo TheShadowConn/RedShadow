@@ -274,7 +274,8 @@ def _zap_alert(host: Host, base_url: str, alert: dict) -> tuple[Host, dict]:
 
 def _zap_site_host(name: str, host_attr: str) -> tuple[Host, str]:
     base_url = name if "://" in name else ""
-    return Host(ip=host_attr if _is_ip(host_attr) else "", name="" if _is_ip(host_attr) else host_attr, url=base_url), base_url
+    ip = host_attr if _is_ip(host_attr) else ""
+    return Host(ip=ip, name="" if ip else host_attr, url=base_url), base_url
 
 
 def _zap_json(sites: list):
@@ -290,8 +291,9 @@ def _zap_xml(data: bytes):
         for item in site.iterfind("alerts/alertitem"):
             alert = {
                 "alert": _text(item, "alert"), "name": _text(item, "name"), "riskcode": _text(item, "riskcode"),
-                "confidence": _text(item, "confidence"), "desc": _text(item, "desc"), "solution": _text(item, "solution"),
-                "otherinfo": _text(item, "otherinfo"), "reference": _text(item, "reference"), "cweid": _text(item, "cweid"),
+                "confidence": _text(item, "confidence"), "desc": _text(item, "desc"),
+                "solution": _text(item, "solution"), "otherinfo": _text(item, "otherinfo"),
+                "reference": _text(item, "reference"), "cweid": _text(item, "cweid"),
                 "instances": [{"uri": _text(inst, "uri")} for inst in item.iterfind("instances/instance")],
             }  # fmt: skip
             yield _zap_alert(host, base_url, alert)

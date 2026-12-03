@@ -308,8 +308,9 @@ def cost_report(user, params) -> dict:
         {"engagement": {"id": str(r["engagement_id"]), "ref": r["engagement__ref"], "name": r["engagement__name"]},
          "currency": r["currency"], "total": r["total"], "lines": r["lines"],
          "agreement_date": r["engagement__agreement_date"]}
-        for r in ordered.values("engagement_id", "engagement__ref", "engagement__name", "engagement__agreement_date", "currency")
-        .annotate(total=Sum("amount"), lines=Count("pk")).order_by("engagement__ref", "currency")
+        for r in ordered.values(
+            "engagement_id", "engagement__ref", "engagement__name", "engagement__agreement_date", "currency"
+        ).annotate(total=Sum("amount"), lines=Count("pk")).order_by("engagement__ref", "currency")
     ]  # fmt: skip
     rows = list(qs.select_related("engagement").prefetch_related("scenarios")[: COST_ITEM_LIMIT + 1])
     items = [

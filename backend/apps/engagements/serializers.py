@@ -242,7 +242,10 @@ class CostSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = EngagementCost
-        fields = ["id", "amount", "currency", "category", "description", "incurred_on", "scenarios", "created_by", "created_at"]
+        fields = [
+            "id", "amount", "currency", "category", "description", "incurred_on", "scenarios",
+            "created_by", "created_at",
+        ]  # fmt: skip
         read_only_fields = fields
 
 
