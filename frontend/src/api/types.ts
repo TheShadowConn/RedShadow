@@ -218,6 +218,7 @@ export type Engagement = EngagementRow & {
   methodology: string;
   rules_of_engagement: string;
   permissions: string[];
+  agreement_date: string | null;
 };
 
 export type Member = {
@@ -618,6 +619,7 @@ export type Dashboard = {
   next_due: DashFinding[];
   top_organisations?: Array<{ id: string; name: string; critical: number; high: number }>;
   costs?: { totals: Array<{ currency: string; total: string; lines: number }>; top: Array<{ engagement: { id: string; ref: string; name: string }; currency: string; total: string }> } | null;
+  checklist?: { open: number; items: Array<{ id: string; title: string; due_date: string | null; engagement: { id: string; ref: string; name: string } }> } | null;
   integrity?: { status: string; finished_at: string | null; checked: number; reason: string } | null;
   mine?: { open: number; overdue: number; drafts: number };
   retests?: { active_rounds: number; items_pending: number; rounds: Array<{ id: string; ref: string; engagement: { id: string; ref: string }; status: string; pending: number }> };
@@ -650,6 +652,11 @@ export type CostLine = {
 };
 export type CostTotal = { currency: string; total: string; lines: number };
 export type EngagementCosts = { totals: CostTotal[]; items: CostLine[] };
+
+export type ChecklistItem = {
+  id: string; title: string; due_date: string | null; done: boolean;
+  created_by: { id: string; display_name: string; email: string } | null; created_at: string;
+};
 
 export type AppNotification = {
   id: string;

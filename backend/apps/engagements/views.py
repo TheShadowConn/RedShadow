@@ -17,10 +17,21 @@ from apps.rbac.authz import has_engagement_perm, user_permissions
 from apps.rbac.viewsets import ScopedModelViewSet
 
 from . import scenario_templates, scenarios, selectors, services
-from .models import Engagement, EngagementAsset, EngagementCost, EngagementMembership, EngagementScenario
+from .models import (
+    Engagement,
+    EngagementAsset,
+    EngagementChecklistItem,
+    EngagementCost,
+    EngagementMembership,
+    EngagementScenario,
+)
 from .serializers import (
+    AgreementDateSerializer,
     AssetLinkCreateSerializer,
     AssetLinkUpdateSerializer,
+    ChecklistItemCreateSerializer,
+    ChecklistItemSerializer,
+    ChecklistItemUpdateSerializer,
     CloneSerializer,
     CostCreateSerializer,
     CostSerializer,
@@ -96,6 +107,11 @@ class EngagementViewSet(ScopedModelViewSet):
         "add_cost": "engagement_costs.manage",
         "update_cost": "engagement_costs.manage",
         "delete_cost": "engagement_costs.manage",
+        "agreement_date": "engagement_costs.manage",
+        "checklist": "engagement_checklist.view",
+        "add_checklist_item": "engagement_checklist.manage",
+        "update_checklist_item": "engagement_checklist.manage",
+        "delete_checklist_item": "engagement_checklist.manage",
         "scenarios": "engagement_scenarios.view",
         "add_scenario": "engagement_scenarios.manage",
         "add_scenarios_bulk": "engagement_scenarios.manage",
@@ -336,6 +352,43 @@ class EngagementViewSet(ScopedModelViewSet):
         eng = self.get_object()
         cost = get_object_or_404(EngagementCost, engagement=eng, pk=_uuid_or_404(cost_id))
         services.delete_cost(request, request.user, eng, cost)
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    @action(detail=True, methods=["post"], url_path="agreement-date")
+    def agreement_date(self, request, pk=None):
+        eng = self.get_object()
+        data = _validated(AgreementDateSerializer, request)
+        eng = services.set_agreement_date(request, request.user, eng, data["agreement_date"], data["version"])
+        return Response(EngagementSerializer(eng, context=self.get_serializer_context()).data)
+
+    # checklist
+
+    @action(detail=True, methods=["get"], url_path="checklist", pagination_class=None)
+    def checklist(self, request, pk=None):
+        eng = self.get_object()
+        items = EngagementChecklistItem.objects.filter(engagement=eng).select_related("created_by")
+        return Response(ChecklistItemSerializer(items, many=True).data)
+
+    @checklist.mapping.post
+    def add_checklist_item(self, request, pk=None):
+        eng = self.get_object()
+        data = _validated(ChecklistItemCreateSerializer, request)
+        item = services.add_checklist_item(request, request.user, eng, data)
+        return Response(ChecklistItemSerializer(item).data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["patch"], url_path=r"checklist/(?P<item_id>[^/.]+)")
+    def update_checklist_item(self, request, pk=None, item_id=None):
+        eng = self.get_object()
+        item = get_object_or_404(EngagementChecklistItem, engagement=eng, pk=_uuid_or_404(item_id))
+        data = _validated(ChecklistItemUpdateSerializer, request, partial=True)
+        item = services.update_checklist_item(request, request.user, eng, item, data)
+        return Response(ChecklistItemSerializer(item).data)
+
+    @update_checklist_item.mapping.delete
+    def delete_checklist_item(self, request, pk=None, item_id=None):
+        eng = self.get_object()
+        item = get_object_or_404(EngagementChecklistItem, engagement=eng, pk=_uuid_or_404(item_id))
+        services.delete_checklist_item(request, request.user, eng, item)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
     # scenarios

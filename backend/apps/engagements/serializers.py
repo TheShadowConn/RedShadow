@@ -10,7 +10,7 @@ from apps.core.serializers import StrictSerializer
 from apps.files.serializers import AttachmentSerializer
 from apps.organisations.models import Asset, Organisation
 from apps.organisations.selectors import scope_organisations
-from apps.rbac.authz import engagement_permissions
+from apps.rbac.authz import engagement_permissions, has_platform_perm
 from apps.rbac.catalogue import ENGAGEMENT, PERMISSIONS
 from apps.rbac.models import Role
 
@@ -19,6 +19,7 @@ from .models import (
     CURRENCY_CODES,
     Engagement,
     EngagementAsset,
+    EngagementChecklistItem,
     EngagementCost,
     EngagementMembership,
     EngagementNote,
@@ -61,16 +62,24 @@ class EngagementListSerializer(serializers.ModelSerializer):
 
 class EngagementSerializer(EngagementListSerializer):
     permissions = serializers.SerializerMethodField()
+    agreement_date = serializers.SerializerMethodField()
 
     class Meta(EngagementListSerializer.Meta):
         fields = EngagementListSerializer.Meta.fields + [
             "scope", "out_of_scope", "objectives", "methodology", "rules_of_engagement", "permissions",
+            "agreement_date",
         ]  # fmt: skip
         read_only_fields = fields
 
     def get_permissions(self, obj):
         """Engagement-scoped codes the requester holds here (drives UI buttons, never security)."""
         return sorted(engagement_permissions(self.context["request"].user, obj.pk) & _ENGAGEMENT_CODES)
+
+    def get_agreement_date(self, obj):
+        """When the PO was signed. Cost-section data: hidden from anyone without engagement_costs.view."""
+        if not has_platform_perm(self.context["request"].user, "engagement_costs.view"):
+            return None
+        return obj.agreement_date
 
 
 class _EngagementDetailFields(StrictSerializer):
@@ -113,6 +122,10 @@ class CloneSerializer(StrictSerializer):
 
 class LeadSerializer(VersionSerializer):
     lead = ScopedPrimaryKeyField(scope=lambda user: User.objects.filter(is_active=True), model=User)
+
+
+class AgreementDateSerializer(VersionSerializer):
+    agreement_date = serializers.DateField(allow_null=True)
 
 
 class DeleteSerializer(VersionSerializer):
@@ -238,6 +251,26 @@ class CostUpdateSerializer(CostCreateSerializer):
         super().__init__(*args, **kwargs)
         for field in self.fields.values():
             field.required = False
+
+
+class ChecklistItemSerializer(serializers.ModelSerializer):
+    created_by = UserRefSerializer(read_only=True)
+
+    class Meta:
+        model = EngagementChecklistItem
+        fields = ["id", "title", "due_date", "done", "created_by", "created_at"]
+        read_only_fields = fields
+
+
+class ChecklistItemCreateSerializer(StrictSerializer):
+    title = serializers.CharField(max_length=300)
+    due_date = serializers.DateField(required=False, allow_null=True, default=None)
+
+
+class ChecklistItemUpdateSerializer(StrictSerializer):
+    title = serializers.CharField(max_length=300, required=False)
+    due_date = serializers.DateField(required=False, allow_null=True)
+    done = serializers.BooleanField(required=False)
 
 
 class ScenarioSerializer(serializers.ModelSerializer):

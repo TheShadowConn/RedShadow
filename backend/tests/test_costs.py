@@ -97,6 +97,35 @@ def test_admin_dashboard_totals_and_hidden_without_permission(w, admin_client):
     costs = admin_client.get(f"{API}/dashboards/admin").json()["costs"]
     assert {t["currency"]: Decimal(t["total"]) for t in costs["totals"]} == {"USD": Decimal("125"), "EUR": Decimal("50")}
     assert costs["top"][0]["engagement"]["ref"] == w.eng_a.ref
+
+
+# Agreement date: the PO signature date, cost-section data on the engagement itself.
+
+
+def test_agreement_date_set_and_cleared(w, admin_client):
+    r = admin_client.post(f"{API}/engagements/{w.eng_a.pk}/agreement-date", {"agreement_date": "2026-01-15", "version": w.eng_a.version}, format="json")
+    assert r.status_code == 200 and r.json()["agreement_date"] == "2026-01-15"
+    assert admin_client.get(f"{API}/engagements/{w.eng_a.pk}").json()["agreement_date"] == "2026-01-15"
+    r = admin_client.post(f"{API}/engagements/{w.eng_a.pk}/agreement-date", {"agreement_date": None, "version": r.json()["version"]}, format="json")
+    assert r.status_code == 200 and r.json()["agreement_date"] is None
+    actions = list(AuditEvent.objects.filter(action="engagement.agreement_date_changed").values_list("action", flat=True))
+    assert len(actions) == 2
+
+
+def test_agreement_date_requires_cost_manage_and_version(w, admin_client):
+    r = admin_client.post(f"{API}/engagements/{w.eng_a.pk}/agreement-date", {"agreement_date": "2026-01-15", "version": 999}, format="json")
+    assert r.status_code == 409
+    for who in ("p1", "r1"):
+        client = signed_in(getattr(w, who))
+        assert client.post(f"{API}/engagements/{w.eng_a.pk}/agreement-date", {"agreement_date": "2026-01-15", "version": w.eng_a.version}, format="json").status_code == 403
+
+
+def test_agreement_date_hidden_from_viewer_without_cost_view(w, admin_client):
+    admin_client.post(f"{API}/engagements/{w.eng_a.pk}/agreement-date", {"agreement_date": "2026-01-15", "version": w.eng_a.version}, format="json")
+    role = make_role("Scheduler", ["engagements.view"], all_engagements=True)
+    user = make_user("sched@example.com", role)
+    client = signed_in(user)
+    assert client.get(f"{API}/engagements/{w.eng_a.pk}").json()["agreement_date"] is None
     role = make_role("Dash only", ["dashboards.admin", "engagements.view"], all_engagements=True)
     client = signed_in(make_user("dash@example.com", role))
     assert client.get(f"{API}/dashboards/admin").json()["costs"] is None

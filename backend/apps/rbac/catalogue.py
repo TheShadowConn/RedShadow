@@ -47,6 +47,8 @@ PERMISSIONS: dict[str, tuple[str, str]] = {
     "engagement_notes.create": (ENGAGEMENT, "Create engagement notes"),
     "engagement_costs.view": (PLATFORM, "View engagement costs and the cost totals on the admin dashboard"),
     "engagement_costs.manage": (PLATFORM, "Add, edit and delete engagement cost lines"),
+    "engagement_checklist.view": (PLATFORM, "View engagement checklists and their due dates on the admin dashboard"),
+    "engagement_checklist.manage": (PLATFORM, "Add, edit and delete engagement checklist items"),
     "engagement_scenarios.view": (ENGAGEMENT, "View engagement scenarios and their pictures"),
     "engagement_scenarios.manage": (ENGAGEMENT, "Add, edit, reschedule, cancel and reorder scenarios"),
     "documents.view": (ENGAGEMENT, "View engagement documents"),

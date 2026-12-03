@@ -27,12 +27,20 @@ export function CostTab({ eng }: { eng: Engagement }) {
   };
   const remove = useMutation({ mutationFn: (c: CostLine) => api("DELETE", `/engagements/${eng.id}/costs/${c.id}`), onSuccess: () => { refresh(); setRemoving(null); } });
   const writable = can("engagement_costs.manage") && !eng.archived_at;
+  const [settingAgreement, setSettingAgreement] = useState(false);
 
   return (
     <div className="space-y-4">
       {eng.archived_at && <Alert tone="warn">This engagement is archived. It is read-only.</Alert>}
       <section aria-labelledby="cost-total-h" className="card card-pad">
-        <h2 id="cost-total-h" className="mb-3 text-xl">Total cost</h2>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 id="cost-total-h" className="mb-3 text-xl">Total cost</h2>
+          <div className="text-right">
+            <p className="label m-0">Agreement date</p>
+            <p className="m-0 mt-0.5">{eng.agreement_date ? formatDay(eng.agreement_date) : "Not set"}</p>
+            {writable && <Button size="sm" className="mt-2" onClick={() => setSettingAgreement(true)}><Pencil size={14} aria-hidden /> {eng.agreement_date ? "Edit" : "Set"} agreement date</Button>}
+          </div>
+        </div>
         {q.isPending && <LoadingRows rows={1} />}
         {q.data && q.data.totals.length === 0 && <p className="m-0 text-muted">No cost recorded yet.</p>}
         {q.data && q.data.totals.length > 0 && (
@@ -72,8 +80,28 @@ export function CostTab({ eng }: { eng: Engagement }) {
         )}
       </div>
       {editing && <CostForm eng={eng} line={editing === "new" ? null : editing} onClose={() => setEditing(null)} onDone={refresh} />}
+      {settingAgreement && <AgreementDateForm eng={eng} onClose={() => setSettingAgreement(false)} onDone={refresh} />}
       <ConfirmDialog open={!!removing} title="Delete cost line" body={removing ? `${money(removing.amount, removing.currency)} is removed from this engagement. The deletion is recorded in the history.` : ""} confirmLabel="Delete" danger busy={remove.isPending} error={remove.error} onConfirm={() => removing && remove.mutate(removing)} onClose={() => setRemoving(null)} />
     </div>
+  );
+}
+
+function AgreementDateForm({ eng, onClose, onDone }: { eng: Engagement; onClose: () => void; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [agreementDate, setAgreementDate] = useState(eng.agreement_date ?? today());
+  const save = useMutation({
+    mutationFn: () => api("POST", `/engagements/${eng.id}/agreement-date`, { agreement_date: agreementDate, version: eng.version }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["engagement", eng.id] }); onDone(); onClose(); },
+  });
+  return (
+    <Modal open onClose={onClose} title="Agreement date">
+      <form className="space-y-5 p-6" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }}>
+        <ErrorNote error={noFieldErrors(save.error)} />
+        <p className="m-0 text-muted">The date the purchase order was signed and both parties agreed to start the pen test.</p>
+        <Field label="Agreement date" error={fieldError(save.error, "agreement_date")}>{(p) => <TextInput {...p} required type="date" value={agreementDate} onChange={(e) => setAgreementDate(e.target.value)} />}</Field>
+        <div className="flex justify-end gap-3"><Button type="button" onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" loading={save.isPending}>Save</Button></div>
+      </form>
+    </Modal>
   );
 }
 

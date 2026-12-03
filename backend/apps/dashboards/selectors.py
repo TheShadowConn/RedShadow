@@ -389,9 +389,35 @@ def scenarios_block(user, today, kind: str = "admin") -> dict:
     }
 
 
+CHECKLIST_LIMIT = 20
+
+
+def checklist_block(user) -> dict | None:
+    """Open to-do items due soonest first, across every engagement. None unless engagement_checklist.view."""
+    from apps.engagements.models import EngagementChecklistItem
+
+    if not has_platform_perm(user, "engagement_checklist.view"):
+        return None
+    scope = scope_engagements(user)
+    rows = (
+        EngagementChecklistItem.objects.filter(engagement__in=scope, done=False)
+        .select_related("engagement")
+        .order_by(F("due_date").asc(nulls_last=True), "created_at")[:CHECKLIST_LIMIT]
+    )
+    return {
+        "open": EngagementChecklistItem.objects.filter(engagement__in=scope, done=False).count(),
+        "items": [
+            {"id": str(i.pk), "title": i.title, "due_date": i.due_date,
+             "engagement": {"id": str(i.engagement_id), "ref": i.engagement.ref, "name": i.engagement.name}}
+            for i in rows
+        ],  # fmt: skip
+    }
+
+
 def admin(user, today) -> dict:
     return {
         "costs": costs_block(user),
+        "checklist": checklist_block(user),
         "top_organisations": top_organisations(user),
         "next_due": next_due(user, today),
         "integrity": integrity(),
