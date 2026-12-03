@@ -15,3 +15,10 @@ Nessus, Burp and Nmap XML is converted in the worker to the same table a CSV upl
 - Findings arrive as drafts. A host must be an in-scope asset; otherwise the row is flagged. The same file can be imported as assets first (not onboarded).
 - Nmap is accepted only as an asset import. Open ports are shown in the preview and are not stored.
 - Informational results are left out unless asked for.
+
+### Addendum (2026-12-03): OWASP ZAP and Nuclei
+
+OWASP ZAP (XML or JSON report export) and Nuclei (JSON, one object per line or a JSON array) are read the same
+way, in `apps/imports/scans.py`. JSON carries no entity-expansion risk, so it is parsed with the standard
+library; the file-size and drafts-only rules above are unchanged. Like Nmap, both are findings-only (they name
+no hosts worth onboarding as assets on their own) — attempting to import either as assets is refused.

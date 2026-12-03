@@ -125,7 +125,7 @@ def _read_upload(uploaded) -> tuple[str, bytes]:
     name = (uploaded.name or "").rsplit("/", 1)[-1][:255]
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in parsing.EXTENSIONS | scans.EXTENSIONS:
-        raise ValidationError({"file": ["Upload a .csv, .nessus or .xml file."]})
+        raise ValidationError({"file": ["Upload a .csv, .nessus, .xml or .json file."]})
     limit = scans.MAX_BYTES if ext in scans.EXTENSIONS else parsing.MAX_BYTES
     if uploaded.size > limit:
         raise ValidationError({"file": [f"The file is larger than {limit // (1024 * 1024)} MB."]})

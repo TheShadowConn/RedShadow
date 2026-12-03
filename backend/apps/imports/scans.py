@@ -1,13 +1,15 @@
-"""Turn scanner XML (Nessus, Burp, Nmap) into the same table a CSV upload gives, so that mapping, checking,
-preview, duplicate detection and the import itself are shared with CSV.
+"""Turn scanner output (Nessus, Burp, Nmap, OWASP ZAP, Nuclei) into the same table a CSV upload gives, so that
+mapping, checking, preview, duplicate detection and the import itself are shared with CSV.
 
-The XML is untrusted: it is read with defusedxml, which refuses entity expansion and external references.
+The XML is untrusted: it is read with defusedxml, which refuses entity expansion and external references. JSON
+carries no such risk (no entities, no external references) and is read with the standard library.
 """
 
 import base64
 import binascii
 import io
 import ipaddress
+import json
 import re
 from dataclasses import dataclass
 from html import unescape
@@ -22,7 +24,7 @@ from apps.findings import cvss
 from .parsing import MAX_ROWS, Parsed, ParseError
 
 MAX_BYTES = 50 * 1024 * 1024
-EXTENSIONS = {"nessus", "xml"}
+EXTENSIONS = {"nessus", "xml", "json"}
 TEXT_LIMIT = 40_000
 TAG_RE = re.compile(r"<[^>]+>")
 CWE_RE = re.compile(r"CWE-(\d{1,6})")
@@ -35,6 +37,8 @@ ASSET_HEADERS = ["Name", "Asset type", "IP address", "Hostname", "URL", "Open po
 
 NESSUS_SEVERITY = {"0": "info", "1": "low", "2": "medium", "3": "high", "4": "critical"}
 BURP_SEVERITY = {"information": "info", "info": "info", "low": "low", "medium": "medium", "high": "high"}
+ZAP_SEVERITY = {"0": "info", "1": "low", "2": "medium", "3": "high"}
+NUCLEI_SEVERITIES = {"info", "low", "medium", "high", "critical"}
 
 
 @dataclass
@@ -46,7 +50,8 @@ class Host:
 
 
 def is_scan(data: bytes) -> bool:
-    return data[:512].lstrip(b"\xef\xbb\xbf \t\r\n").startswith(b"<")
+    head = data[:512].lstrip(b"\xef\xbb\xbf \t\r\n")
+    return head[:1] in (b"<", b"{", b"[")
 
 
 def parse(data: bytes, kind: str, *, include_info: bool = False, known_cwes: set[int] | None = None) -> Parsed:
@@ -54,17 +59,29 @@ def parse(data: bytes, kind: str, *, include_info: bool = False, known_cwes: set
     if len(data) > MAX_BYTES:
         raise ParseError(f"The file is larger than {MAX_BYTES // (1024 * 1024)} MB.")
     try:
-        root = _root_tag(data)
-        if root == "NessusClientData_v2":
-            findings, reader = _nessus, "nessus"
-        elif root == "issues":
-            findings, reader = _burp, "burp"
-        elif root == "nmaprun":
-            findings, reader = _nmap, "nmap"
+        head = data.lstrip(b"\xef\xbb\xbf \t\r\n")[:1]
+        if head == b"<":
+            root = _root_tag(data)
+            if root == "NessusClientData_v2":
+                findings, reader = _nessus, "nessus"
+            elif root == "issues":
+                findings, reader = _burp, "burp"
+            elif root == "nmaprun":
+                findings, reader = _nmap, "nmap"
+            elif root == "OWASPZAPReport":
+                findings, reader = _zap_xml, "zap"
+            else:
+                raise ParseError(
+                    "This is not a Nessus (.nessus), Burp (XML issues), Nmap (-oX) or ZAP (XML) file."
+                )
+        elif head in (b"{", b"["):
+            findings, reader = _json, "json"
         else:
-            raise ParseError("This is not a Nessus (.nessus), Burp (XML issues) or Nmap (-oX) file.")
+            raise ParseError("This is not a Nessus, Burp, Nmap, ZAP or Nuclei scan file.")
         if reader == "nmap" and kind != "assets":
             raise ParseError("Nmap results list hosts and ports, not vulnerabilities. Import this file as assets.")
+        if reader in ("json", "zap") and kind == "assets":
+            raise ParseError("This file lists vulnerabilities, not hosts. Import it as findings.")
 
         hosts: dict[tuple, Host] = {}
         rows: list[list[str]] = []
@@ -231,6 +248,133 @@ def _nmap(data: bytes):
             if (state := p.find("state")) is not None and state.get("state") == "open"
         ]
         yield Host(ip=ip, name=name, ports=", ".join(ports)[:2000]), None
+
+
+def _zap_alert(host: Host, base_url: str, alert: dict) -> tuple[Host, dict]:
+    instances = alert.get("instances") or []
+    endpoint = ((instances[0].get("uri") or "") if instances else "") or base_url
+    cwe = str(alert.get("cweid", "") or "").strip()
+    return (
+        host,
+        {
+            "title": alert.get("alert", "") or alert.get("name", ""),
+            "severity": ZAP_SEVERITY.get(str(alert.get("riskcode", "")), "info"),
+            "vector": "",
+            "description": _plain(alert.get("desc", "") or ""),
+            "recommendation": _plain(alert.get("solution", "") or ""),
+            "technical": f"ZAP confidence: {alert.get('confidence', '') or 'not stated'}.",
+            "poc": _fenced(alert.get("otherinfo", "") or ""),
+            "endpoint": endpoint[:500],
+            "asset": [host.ip, host.name, host.url],
+            "cwe": cwe if cwe.isdigit() else "",
+            "references": _links(_plain(alert.get("reference", "") or "")),
+        },
+    )
+
+
+def _zap_site_host(name: str, host_attr: str) -> tuple[Host, str]:
+    base_url = name if "://" in name else ""
+    return Host(ip=host_attr if _is_ip(host_attr) else "", name="" if _is_ip(host_attr) else host_attr, url=base_url), base_url
+
+
+def _zap_json(sites: list):
+    for site in sites:
+        host, base_url = _zap_site_host(str(site.get("@name", "")), str(site.get("@host", "")))
+        for alert in site.get("alerts") or []:
+            yield _zap_alert(host, base_url, alert)
+
+
+def _zap_xml(data: bytes):
+    for site in _elements(data, "site"):
+        host, base_url = _zap_site_host(site.get("name", ""), site.get("host", ""))
+        for item in site.iterfind("alerts/alertitem"):
+            alert = {
+                "alert": _text(item, "alert"), "name": _text(item, "name"), "riskcode": _text(item, "riskcode"),
+                "confidence": _text(item, "confidence"), "desc": _text(item, "desc"), "solution": _text(item, "solution"),
+                "otherinfo": _text(item, "otherinfo"), "reference": _text(item, "reference"), "cweid": _text(item, "cweid"),
+                "instances": [{"uri": _text(inst, "uri")} for inst in item.iterfind("instances/instance")],
+            }  # fmt: skip
+            yield _zap_alert(host, base_url, alert)
+
+
+def _nuclei_item(item: dict):
+    info = item.get("info") or {}
+    host_raw = str(item.get("host", "") or item.get("matched-at", "") or "")
+    ip, name, url = "", "", ""
+    if "://" in host_raw:
+        url, name = host_raw, urlsplit(host_raw).hostname or ""
+    elif _is_ip(host_raw):
+        ip = host_raw
+    else:
+        name = host_raw
+    host = Host(ip=ip or str(item.get("ip", "") or ""), name=name, url=url)
+    references = info.get("reference") or []
+    if isinstance(references, str):
+        references = [references]
+    cwe_ids = (info.get("classification") or {}).get("cwe-id") or []
+    cwe_match = CWE_RE.search(str(cwe_ids[0])) if cwe_ids else None
+    severity = str(info.get("severity", "")).lower()
+    endpoint = str(item.get("matched-at", "") or host_raw)
+    yield (
+        host,
+        {
+            "title": info.get("name", "") or str(item.get("template-id", "")),
+            "severity": severity if severity in NUCLEI_SEVERITIES else "info",
+            "vector": "",
+            "description": info.get("description", "") or "",
+            "recommendation": info.get("remediation", "") or "",
+            "technical": f"Nuclei template: {item.get('template-id', '')}.",
+            "poc": _fenced(str(item.get("curl-command", "") or "\n".join(item.get("extracted-results") or []))),
+            "endpoint": endpoint[:500],
+            "asset": [host.ip, host.name, host.url],
+            "cwe": cwe_match.group(1) if cwe_match else "",
+            "references": [r for r in references if isinstance(r, str)][:20],
+        },
+    )
+
+
+def _looks_like_nuclei(item) -> bool:
+    return isinstance(item, dict) and ("template-id" in item or "info" in item)
+
+
+def _json(data: bytes):
+    """Nuclei (one JSON object per line, or a JSON array) or an OWASP ZAP JSON report (one object, a "site" list)."""
+    not_recognised = ParseError("This is not a recognised Nuclei or ZAP JSON scan.")
+    try:
+        text = data.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        raise ParseError("The file is not UTF-8 text.") from None
+    try:
+        parsed = json.loads(text)
+    except json.JSONDecodeError:
+        parsed = None
+    if isinstance(parsed, dict):
+        if isinstance(parsed.get("site"), list):
+            yield from _zap_json(parsed["site"])
+            return
+        if _looks_like_nuclei(parsed):
+            yield from _nuclei_item(parsed)
+            return
+        raise not_recognised
+    if isinstance(parsed, list):
+        if not all(_looks_like_nuclei(i) for i in parsed):
+            raise not_recognised
+        for item in parsed:
+            yield from _nuclei_item(item)
+        return
+    if parsed is not None:
+        raise not_recognised
+    for line_no, line in enumerate(text.splitlines(), 1):
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            item = json.loads(line)
+        except json.JSONDecodeError:
+            raise ParseError(f"The file is not valid JSON near line {line_no}.") from None
+        if not _looks_like_nuclei(item):
+            raise ParseError(f"Line {line_no} is not a recognised Nuclei result.")
+        yield from _nuclei_item(item)
 
 
 def _finding_row(issue: dict, known_cwes: set[int]) -> list[str]:

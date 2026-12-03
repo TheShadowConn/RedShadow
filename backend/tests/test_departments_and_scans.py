@@ -48,6 +48,30 @@ NMAP = b"""<?xml version="1.0"?><!DOCTYPE nmaprun><nmaprun>
 <port protocol="tcp" portid="23"><state state="closed"/></port></ports></host>
 <host><status state="down"/><address addr="10.0.0.9" addrtype="ipv4"/></host></nmaprun>"""
 
+ZAP_XML = (
+    b'<?xml version="1.0"?><OWASPZAPReport version="2.14">'
+    b'<site name="https://web01.acme.test" host="web01.acme.test" port="443" ssl="true"><alerts><alertitem>'
+    b"<pluginid>40012</pluginid><alert>Cross Site Scripting</alert><name>Cross Site Scripting</name>"
+    b"<riskcode>3</riskcode><confidence>2</confidence><desc>&lt;p&gt;Reflected XSS&lt;/p&gt;</desc>"
+    b"<solution>&lt;p&gt;Encode output&lt;/p&gt;</solution><reference>&lt;p&gt;https://example.test/a&lt;/p&gt;</reference>"
+    b"<cweid>79</cweid><instances><instance><uri>https://web01.acme.test/search</uri></instance></instances>"
+    b"</alertitem></alerts></site></OWASPZAPReport>"
+)
+
+ZAP_JSON = (
+    b'{"@version":"2.14","site":[{"@name":"https://web01.acme.test","@host":"web01.acme.test","alerts":['
+    b'{"alert":"SQL Injection","riskcode":"3","confidence":"2","desc":"<p>SQLi found</p>",'
+    b'"solution":"<p>Use parametrised queries</p>","reference":"<p>https://example.test/b</p>","cweid":"89",'
+    b'"instances":[{"uri":"https://web01.acme.test/login"}]}]}]}'
+)
+
+NUCLEI = (
+    b'{"template-id":"exposed-panel","info":{"name":"Exposed Admin Panel","severity":"high",'
+    b'"description":"An admin panel is exposed.","remediation":"Restrict access.",'
+    b'"reference":["https://example.test/c"],"classification":{"cwe-id":["CWE-200"]}},'
+    b'"host":"https://web01.acme.test","matched-at":"https://web01.acme.test/admin","ip":"10.0.0.5"}\n'
+)
+
 BOMB = b"""<?xml version="1.0"?><!DOCTYPE issues [<!ENTITY a "aaaa"><!ENTITY b "&a;&a;">]>
 <issues><issue><name>&b;</name></issue></issues>"""
 XXE = b"""<?xml version="1.0"?><!DOCTYPE issues [<!ENTITY x SYSTEM "file:///etc/passwd">]>
@@ -76,6 +100,38 @@ class TestParsers:
         assert row["Description"] == "Input is reflected."
         assert "GET /search?q=x" in row["Proof of concept"]
         assert row["Endpoint"] == "https://web01.acme.test/search"
+
+    def test_zap_xml(self):
+        (row,) = table(scans.parse(ZAP_XML, "findings", known_cwes={79}))
+        assert (row["Title"], row["Severity"], row["CWE"]) == ("Cross Site Scripting", "high", "CWE-79")
+        assert row["Description"] == "Reflected XSS" and row["Recommendation"] == "Encode output"
+        assert row["Endpoint"] == "https://web01.acme.test/search"
+        assert row["References"] == "https://example.test/a"
+
+    def test_zap_json(self):
+        (row,) = table(scans.parse(ZAP_JSON, "findings", known_cwes={89}))
+        assert (row["Title"], row["Severity"], row["CWE"]) == ("SQL Injection", "high", "CWE-89")
+        assert row["Endpoint"] == "https://web01.acme.test/login"
+
+    def test_nuclei(self):
+        (row,) = table(scans.parse(NUCLEI, "findings", known_cwes={200}))
+        assert (row["Title"], row["Severity"], row["CWE"]) == ("Exposed Admin Panel", "high", "CWE-200")
+        assert row["Description"] == "An admin panel is exposed." and row["Recommendation"] == "Restrict access."
+        assert row["Endpoint"] == "https://web01.acme.test/admin"
+        assert row["References"] == "https://example.test/c"
+
+    @pytest.mark.parametrize("data", [ZAP_XML, ZAP_JSON, NUCLEI])
+    def test_zap_and_nuclei_are_findings_only(self, data):
+        with pytest.raises(ParseError, match="not hosts"):
+            scans.parse(data, "assets")
+
+    def test_unrecognised_json_is_refused(self):
+        with pytest.raises(ParseError, match="recognised"):
+            scans.parse(b'{"not": "a scan"}', "findings")
+
+    def test_broken_jsonl_line_is_refused(self):
+        with pytest.raises(ParseError, match="valid JSON"):
+            scans.parse(b'{"template-id": "a"}\nnot json\n', "findings")
 
     def test_nmap_hosts(self):
         (row,) = table(scans.parse(NMAP, "assets"))

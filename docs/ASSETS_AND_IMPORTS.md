@@ -68,10 +68,10 @@ Open **Departments** for open findings, overdue and risk accepted per department
 
 ## Scanner files
 
-On **Imports**, upload a Nessus (`.nessus`), Burp (XML issues) or Nmap (`-oX`) file, up to 50 MB.
+On **Imports**, upload a Nessus (`.nessus`), Burp (XML issues), Nmap (`-oX`), OWASP ZAP (XML or JSON report) or Nuclei (JSON) file, up to 50 MB.
 
 1. If the hosts are not assets yet, import the file as **assets**, onboard them and add them to the engagement scope.
-2. Import the Nessus or Burp file as **findings** into the engagement. Check the suggested columns and the preview, then import. Findings are drafts.
+2. Import the Nessus, Burp, ZAP or Nuclei file as **findings** into the engagement. Check the suggested columns and the preview, then import. Findings are drafts.
 
-Nmap files can only be imported as assets.
+Nmap files can only be imported as assets. ZAP and Nuclei files can only be imported as findings: they list vulnerabilities, not hosts.
 
