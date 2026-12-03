@@ -179,7 +179,7 @@ export function FindingsList({ engagement }: { engagement?: Engagement }) {
                   <tr key={r.id} onClick={() => nav(`/findings/${r.id}`)}>
                     {canBulk && <td onClick={(e) => e.stopPropagation()}><input type="checkbox" aria-label={`Select ${r.ref}`} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>}
                     <td><SeverityBadge severity={r.severity} score={r.cvss_score} /></td>
-                    <td><button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); nav(`/findings/${r.id}`); }}><span className="block font-medium">{r.title}</span><span className="mono block text-[14px] text-muted">{r.ref}{r.asset ? ` · ${r.asset.name}` : ""}</span></button></td>
+                    <td><button type="button" className="text-left" onClick={(e) => { e.stopPropagation(); nav(`/findings/${r.id}`); }}><span className="block font-medium">{r.title}</span><span className="mono block text-[14px] text-muted">{r.ref}{r.asset ? ` · ${r.asset.name}` : ""} · {r.source_label}</span></button></td>
                     {!engagement && <td>{r.engagement.name}</td>}
                     <td><FindingStatus status={r.status} needsReview={r.needs_review} /></td>
                     <td>{userName(r.remediation_owner)}</td>
@@ -195,7 +195,7 @@ export function FindingsList({ engagement }: { engagement?: Engagement }) {
                   <button type="button" onClick={() => nav(`/findings/${r.id}`)} className="block min-w-0 flex-1 space-y-1.5 text-left">
                     <span className="flex flex-wrap items-center gap-2"><SeverityBadge severity={r.severity} score={r.cvss_score} /><FindingStatus status={r.status} needsReview={r.needs_review} /></span>
                     <span className="block font-medium">{r.title}</span>
-                    <span className="block text-[14px] text-muted"><span className="mono">{r.ref}</span>{!engagement && ` · ${r.engagement.name}`}</span>
+                    <span className="block text-[14px] text-muted"><span className="mono">{r.ref}</span>{!engagement && ` · ${r.engagement.name}`} · {r.source_label}</span>
                   </button>
                 </li>
               ))}

@@ -125,7 +125,7 @@ def _read_upload(uploaded) -> tuple[str, bytes]:
     name = (uploaded.name or "").rsplit("/", 1)[-1][:255]
     ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
     if ext not in parsing.EXTENSIONS | scans.EXTENSIONS:
-        raise ValidationError({"file": ["Upload a .csv, .nessus or .xml file."]})
+        raise ValidationError({"file": ["Upload a .csv, .nessus, .xml or .json file."]})
     limit = scans.MAX_BYTES if ext in scans.EXTENSIONS else parsing.MAX_BYTES
     if uploaded.size > limit:
         raise ValidationError({"file": [f"The file is larger than {limit // (1024 * 1024)} MB."]})
@@ -223,6 +223,7 @@ def parse_job(job_id) -> None:
             status="parsed",
             encoding=parsed.encoding,
             delimiter=parsed.delimiter,
+            source_format=parsed.reader,
             headers=parsed.headers,
             sample=sample,
             counts={"total": total},
@@ -831,7 +832,7 @@ def reupload(request, actor, job: ImportJob, uploaded) -> ImportJob:
         job.storage_key = get_storage().save(data)
         job.file_purged_at = None
         job.status, job.error, job.finished_at, job.started_at = "uploaded", "", None, timezone.now()
-        job.headers, job.sample, job.counts, job.encoding, job.delimiter = [], [], {}, "", ""
+        job.headers, job.sample, job.counts, job.encoding, job.delimiter, job.source_format = [], [], {}, "", "", ""
         job.version += 1
         job.save()
         ImportAttempt.objects.create(

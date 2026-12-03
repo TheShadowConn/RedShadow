@@ -271,7 +271,9 @@ COVERED_ROUTES = {
     "engagement-change-status", "engagement-members", "engagement-update-member",
     "engagement-assets", "engagement-update-asset-link", "engagement-notes", "engagement-history",
     # Engagement costs: covered by tests/test_costs.py
-    "engagement-costs", "engagement-update-cost",
+    "engagement-costs", "engagement-update-cost", "engagement-agreement-date",
+    # Engagement checklist: covered by tests/test_checklist.py
+    "engagement-checklist", "engagement-update-checklist-item",
     # Scenarios: covered by tests/test_scenarios.py
     "engagement-scenarios", "engagement-update-scenario", "engagement-reschedule-scenario",
     "engagement-scenario-status", "engagement-reorder-scenarios", "engagement-add-scenario-image",

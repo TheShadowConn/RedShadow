@@ -1,5 +1,7 @@
 """Column set of the findings CSV export."""
 
+from apps.imports.models import finding_source_label
+
 MAX_ROWS = 50_000
 COLUMNS = [
     "reference",
@@ -13,6 +15,7 @@ COLUMNS = [
     "asset",
     "endpoint",
     "cwe",
+    "source",
     "assigned_pentester",
     "remediation_owner",
     "discovered_at",
@@ -39,6 +42,7 @@ def row(f) -> list:
         f.asset.name if f.asset_id else "",
         f.endpoint,
         f"CWE-{f.cwe_id}" if f.cwe_id else "",
+        finding_source_label(f.source, f.import_job),
         f.assigned_pentester.email if f.assigned_pentester_id else "",
         f.remediation_owner.email if f.remediation_owner_id else "",
         f.discovered_at.isoformat(),

@@ -14,7 +14,7 @@ import { ImportKindChip, ImportKindToast } from "./ImportNotice";
 
 const PAGE_SIZE = 25;
 const MAX_BYTES = 10 * 1024 * 1024;
-const MAX_SCAN_BYTES = 50 * 1024 * 1024; // Nessus, Burp and Nmap files
+const MAX_SCAN_BYTES = 50 * 1024 * 1024; // Nessus, Burp, Nmap, ZAP and Nuclei files
 const TONE: Record<string, "ok" | "warn" | "fail" | "info"> = {
   uploaded: "info", parsing: "warn", parsed: "info", validating: "warn", previewed: "info", importing: "warn", completed: "ok", failed: "fail", cancelled: "info",
 };
@@ -72,7 +72,7 @@ export function ImportsPage() {
     <>
       <PageHeader
         title="Imports"
-        lead="Bring findings or assets in from a CSV file or a Nessus, Burp or Nmap result. Findings arrive as drafts for a pentester to review. Assets arrive not onboarded, matched by their identifiers so nothing is created twice."
+        lead="Bring findings or assets in from a CSV file or a Nessus, Burp, Nmap, ZAP or Nuclei result. Findings arrive as drafts for a pentester to review. Assets arrive not onboarded, matched by their identifiers so nothing is created twice."
         actions={
           <>
             {canClear && <Button onClick={() => { clear.reset(); setClearing(true); }}><Trash2 size={18} aria-hidden /> Clear history</Button>}
@@ -168,8 +168,8 @@ export function useFilePicker() {
   function pick(f: File | undefined) {
     if (!f) return setFile(null);
     if (f.size === 0) return (setFile(null), setProblem("That file is empty."));
-    if (!/\.(csv|tsv|txt|nessus|xml)$/i.test(f.name)) return (setFile(null), setProblem("Choose a .csv, .nessus or .xml file."));
-    const limit = /\.(nessus|xml)$/i.test(f.name) ? MAX_SCAN_BYTES : MAX_BYTES;
+    if (!/\.(csv|tsv|txt|nessus|xml|json)$/i.test(f.name)) return (setFile(null), setProblem("Choose a .csv, .nessus, .xml or .json file."));
+    const limit = /\.(nessus|xml|json)$/i.test(f.name) ? MAX_SCAN_BYTES : MAX_BYTES;
     if (f.size > limit) return (setFile(null), setProblem(`${f.name} is ${formatBytes(f.size)}. The limit is ${limit / 1024 / 1024} MB.`));
     setProblem(null);
     setFile(f);
@@ -189,7 +189,7 @@ function UploadProgress({ progress }: { progress: number | null }) {
 function NewImport({ kind, onDone, onCancel }: { kind: "findings" | "assets"; onDone: (id: string) => void; onCancel: () => void }) {
   const [target, setTarget] = useState("");
   const [includeInfo, setIncludeInfo] = useState(false);
-  const isScan = (name?: string) => /\.(nessus|xml)$/i.test(name ?? "");
+  const isScan = (name?: string) => /\.(nessus|xml|json)$/i.test(name ?? "");
   const [progress, setProgress] = useState<number | null>(null);
   const [dlError, setDlError] = useState<unknown>(null);
   const picker = useFilePicker();
@@ -235,11 +235,11 @@ function NewImport({ kind, onDone, onCancel }: { kind: "findings" | "assets"; on
       )}
       <div className="flex flex-col items-start gap-2">
         <span className="label">CSV or scanner file</span>
-        <p className="m-0 text-[14px] text-muted">{isAssets ? "CSV up to 10 MB, or the hosts of a Nmap (-oX), Nessus or Burp file up to 50 MB." : "CSV up to 10 MB, or a Nessus (.nessus) or Burp (XML issues) file up to 50 MB. Each host must already be an in-scope asset; import the same file as assets first if it is not."}</p>
+        <p className="m-0 text-[14px] text-muted">{isAssets ? "CSV up to 10 MB, or the hosts of a Nmap (-oX), Nessus or Burp file up to 50 MB." : "CSV up to 10 MB, or a Nessus (.nessus), Burp (XML issues), ZAP (XML or JSON) or Nuclei (JSON) file up to 50 MB. Each host must already be an in-scope asset; import the same file as assets first if it is not."}</p>
         {!isAssets && isScan(picker.file?.name) && (
           <label className="check"><input type="checkbox" checked={includeInfo} onChange={(e) => setIncludeInfo(e.target.checked)} /> Include informational results</label>
         )}
-        <input ref={input} type="file" accept=".csv,.tsv,.txt,.nessus,.xml,text/csv" className="sr-only" aria-label="Choose CSV or scanner file" onChange={(e) => { send.reset(); picker.pick(e.target.files?.[0]); }} />
+        <input ref={input} type="file" accept=".csv,.tsv,.txt,.nessus,.xml,.json,text/csv" className="sr-only" aria-label="Choose CSV or scanner file" onChange={(e) => { send.reset(); picker.pick(e.target.files?.[0]); }} />
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={() => input.current?.click()}>{picker.file ? "Choose another file" : "Choose file"}</Button>
           {picker.file && <span className="break-all">{picker.file.name} <span className="text-muted">({formatBytes(picker.file.size)})</span></span>}
@@ -278,7 +278,7 @@ export function ReuploadPanel({ job, onDone }: { job: ImportJob; onDone: () => v
       <p className="m-0 text-muted">Fix the rows in your spreadsheet and upload the whole file again. It goes into this same import as attempt {job.attempt + 1}, with the same columns. Rows that were already imported are recognised and skipped, so nothing is created twice.</p>
       <ErrorNote error={send.error} />
       {picker.problem && <Alert tone="error">{picker.problem}</Alert>}
-      <input ref={input} type="file" accept=".csv,.tsv,.txt,.nessus,.xml,text/csv" className="sr-only" aria-label="Choose corrected file" onChange={(e) => { send.reset(); picker.pick(e.target.files?.[0]); }} />
+      <input ref={input} type="file" accept=".csv,.tsv,.txt,.nessus,.xml,.json,text/csv" className="sr-only" aria-label="Choose corrected file" onChange={(e) => { send.reset(); picker.pick(e.target.files?.[0]); }} />
       <div className="flex flex-wrap items-center gap-3">
         <Button onClick={() => input.current?.click()}>{picker.file ? "Choose another file" : "Choose corrected file"}</Button>
         {picker.file && <span className="break-all">{picker.file.name} <span className="text-muted">({formatBytes(picker.file.size)})</span></span>}

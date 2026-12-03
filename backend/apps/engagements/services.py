@@ -19,6 +19,7 @@ from apps.rbac.guards import deny, wider_finding_scope
 from .models import (
     Engagement,
     EngagementAsset,
+    EngagementChecklistItem,
     EngagementCost,
     EngagementCounter,
     EngagementMembership,
@@ -558,14 +559,30 @@ def add_note(request, actor, eng: Engagement, body: str, visibility: str) -> Eng
 COST_FIELDS = ("amount", "currency", "category", "description", "incurred_on")
 
 
+def _scoped_scenarios(eng: Engagement, scenario_ids: list) -> list:
+    """The engagement's own scenarios named by id. Raises if any id is foreign or unknown."""
+    if not scenario_ids:
+        return []
+    from .models import EngagementScenario
+
+    rows = list(EngagementScenario.objects.filter(engagement=eng, pk__in=scenario_ids))
+    if len(rows) != len(set(scenario_ids)):
+        raise ValidationError({"scenario_ids": ["One or more scenarios do not belong to this engagement."]})
+    return rows
+
+
 def add_cost(request, actor, eng: Engagement, data: dict) -> EngagementCost:
     with transaction.atomic():
         eng = _lock(eng)
         _assert_writable(eng)
+        scenarios = _scoped_scenarios(eng, data.get("scenario_ids", []))
         cost = EngagementCost.objects.create(engagement=eng, created_by=actor, **{k: data[k] for k in COST_FIELDS})
+        if scenarios:
+            cost.scenarios.set(scenarios)
         audit.record("engagement.cost_added", request=request, entity=eng, engagement=eng,
                      metadata={"cost_id": str(cost.pk), "amount": cost.amount, "currency": cost.currency,
-                               "category": cost.category})  # fmt: skip
+                               "category": cost.category,
+                               "scenarios": [s.name for s in scenarios]})  # fmt: skip
     return cost
 
 
@@ -575,11 +592,32 @@ def update_cost(request, actor, eng: Engagement, cost: EngagementCost, data: dic
         _assert_writable(eng)
         cost = EngagementCost.objects.select_related("created_by").get(pk=cost.pk)
         changes = apply_changes(cost, data, COST_FIELDS)
+        if "scenario_ids" in data:
+            scenarios = _scoped_scenarios(eng, data["scenario_ids"])
+            before = sorted(s.name for s in cost.scenarios.all())
+            after = sorted(s.name for s in scenarios)
+            if before != after:
+                changes["scenarios"] = [before, after]
+            cost.scenarios.set(scenarios)
         if changes:
             cost.save()
             audit.record("engagement.cost_updated", request=request, entity=eng, engagement=eng,
                          changes=changes, metadata={"cost_id": str(cost.pk)})  # fmt: skip
     return cost
+
+
+def set_agreement_date(request, actor, eng: Engagement, agreement_date, version: int) -> Engagement:
+    """When the PO was signed. The platform permission is enforced by the viewset."""
+    with transaction.atomic():
+        eng = _lock(eng)
+        _assert_writable(eng)
+        _check_version(eng, version)
+        old, eng.agreement_date = eng.agreement_date, agreement_date
+        eng.version += 1
+        eng.save()
+        audit.record("engagement.agreement_date_changed", request=request, entity=eng, engagement=eng,
+                     changes={"agreement_date": [old, agreement_date]})  # fmt: skip
+    return eng
 
 
 def delete_cost(request, actor, eng: Engagement, cost: EngagementCost) -> None:
@@ -590,3 +628,47 @@ def delete_cost(request, actor, eng: Engagement, cost: EngagementCost) -> None:
         meta = {"cost_id": str(cost.pk), "amount": cost.amount, "currency": cost.currency, "category": cost.category}
         cost.delete()
         audit.record("engagement.cost_deleted", request=request, entity=eng, engagement=eng, metadata=meta)
+
+
+# checklist. The platform permission is enforced by the viewset; the engagement is already scoped by get_object.
+
+MAX_CHECKLIST_ITEMS = 200
+
+
+def add_checklist_item(request, actor, eng: Engagement, data: dict) -> EngagementChecklistItem:
+    with transaction.atomic():
+        eng = _lock(eng)
+        _assert_writable(eng)
+        if EngagementChecklistItem.objects.filter(engagement=eng).count() >= MAX_CHECKLIST_ITEMS:
+            raise Conflict(f"An engagement can hold at most {MAX_CHECKLIST_ITEMS} checklist items.")
+        item = EngagementChecklistItem.objects.create(
+            engagement=eng, created_by=actor, title=data["title"], due_date=data.get("due_date")
+        )
+        audit.record("engagement.checklist_item_added", request=request, entity=eng, engagement=eng,
+                     metadata={"item_id": str(item.pk), "title": item.title})  # fmt: skip
+    return item
+
+
+def update_checklist_item(
+    request, actor, eng: Engagement, item: EngagementChecklistItem, data: dict
+) -> EngagementChecklistItem:
+    with transaction.atomic():
+        eng = _lock(eng)
+        _assert_writable(eng)
+        item = EngagementChecklistItem.objects.select_related("created_by").get(pk=item.pk)
+        changes = apply_changes(item, data, ("title", "due_date", "done"))
+        if changes:
+            item.save()
+            audit.record("engagement.checklist_item_updated", request=request, entity=eng, engagement=eng,
+                         changes=changes, metadata={"item_id": str(item.pk)})  # fmt: skip
+    return item
+
+
+def delete_checklist_item(request, actor, eng: Engagement, item: EngagementChecklistItem) -> None:
+    with transaction.atomic():
+        eng = _lock(eng)
+        _assert_writable(eng)
+        item = EngagementChecklistItem.objects.get(pk=item.pk)
+        meta = {"item_id": str(item.pk), "title": item.title}
+        item.delete()
+        audit.record("engagement.checklist_item_deleted", request=request, entity=eng, engagement=eng, metadata=meta)

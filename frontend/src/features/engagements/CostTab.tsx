@@ -4,7 +4,7 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 
 import { useAuth } from "../../api/auth";
 import { api } from "../../api/client";
-import { COST_CATEGORIES, CURRENCIES, type CostLine, type Engagement, type EngagementCosts } from "../../api/types";
+import { COST_CATEGORIES, CURRENCIES, type CostLine, type Engagement, type EngagementCosts, type Scenario } from "../../api/types";
 import {
   Alert, Button, ConfirmDialog, EmptyState, ErrorNote, ErrorState, Field, fieldError, formatDay, label, LoadingRows, Modal, money,
   Select, TextInput,
@@ -27,12 +27,20 @@ export function CostTab({ eng }: { eng: Engagement }) {
   };
   const remove = useMutation({ mutationFn: (c: CostLine) => api("DELETE", `/engagements/${eng.id}/costs/${c.id}`), onSuccess: () => { refresh(); setRemoving(null); } });
   const writable = can("engagement_costs.manage") && !eng.archived_at;
+  const [settingAgreement, setSettingAgreement] = useState(false);
 
   return (
     <div className="space-y-4">
       {eng.archived_at && <Alert tone="warn">This engagement is archived. It is read-only.</Alert>}
       <section aria-labelledby="cost-total-h" className="card card-pad">
-        <h2 id="cost-total-h" className="mb-3 text-xl">Total cost</h2>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <h2 id="cost-total-h" className="mb-3 text-xl">Total cost</h2>
+          <div className="text-right">
+            <p className="label m-0">Agreement date</p>
+            <p className="m-0 mt-0.5">{eng.agreement_date ? formatDay(eng.agreement_date) : "Not set"}</p>
+            {writable && <Button size="sm" className="mt-2" onClick={() => setSettingAgreement(true)}><Pencil size={14} aria-hidden /> {eng.agreement_date ? "Edit" : "Set"} agreement date</Button>}
+          </div>
+        </div>
         {q.isPending && <LoadingRows rows={1} />}
         {q.data && q.data.totals.length === 0 && <p className="m-0 text-muted">No cost recorded yet.</p>}
         {q.data && q.data.totals.length > 0 && (
@@ -59,6 +67,7 @@ export function CostTab({ eng }: { eng: Engagement }) {
                 <div className="min-w-0">
                   <p className="m-0 font-medium"><span className="mono">{money(c.amount, c.currency)}</span> <span className="text-[14px] font-normal text-muted">{label(COST_CATEGORIES, c.category)}</span></p>
                   <p className="m-0 break-words text-[14px] text-muted">{formatDay(c.incurred_on)}{c.description && ` · ${c.description}`}{c.created_by && ` · ${c.created_by.display_name}`}</p>
+                  {c.scenarios.length > 0 && <p className="m-0 mt-1 text-[14px] text-muted">Scenario-based: {c.scenarios.map((s) => s.name).join(", ")}</p>}
                 </div>
                 {writable && (
                   <div className="flex gap-2">
@@ -72,20 +81,44 @@ export function CostTab({ eng }: { eng: Engagement }) {
         )}
       </div>
       {editing && <CostForm eng={eng} line={editing === "new" ? null : editing} onClose={() => setEditing(null)} onDone={refresh} />}
+      {settingAgreement && <AgreementDateForm eng={eng} onClose={() => setSettingAgreement(false)} onDone={refresh} />}
       <ConfirmDialog open={!!removing} title="Delete cost line" body={removing ? `${money(removing.amount, removing.currency)} is removed from this engagement. The deletion is recorded in the history.` : ""} confirmLabel="Delete" danger busy={remove.isPending} error={remove.error} onConfirm={() => removing && remove.mutate(removing)} onClose={() => setRemoving(null)} />
     </div>
   );
 }
 
+function AgreementDateForm({ eng, onClose, onDone }: { eng: Engagement; onClose: () => void; onDone: () => void }) {
+  const qc = useQueryClient();
+  const [agreementDate, setAgreementDate] = useState(eng.agreement_date ?? today());
+  const save = useMutation({
+    mutationFn: () => api("POST", `/engagements/${eng.id}/agreement-date`, { agreement_date: agreementDate, version: eng.version }),
+    onSuccess: () => { void qc.invalidateQueries({ queryKey: ["engagement", eng.id] }); onDone(); onClose(); },
+  });
+  return (
+    <Modal open onClose={onClose} title="Agreement date">
+      <form className="space-y-5 p-6" onSubmit={(e: FormEvent) => { e.preventDefault(); save.mutate(); }}>
+        <ErrorNote error={noFieldErrors(save.error)} />
+        <p className="m-0 text-muted">The date the purchase order was signed and both parties agreed to start the pen test.</p>
+        <Field label="Agreement date" error={fieldError(save.error, "agreement_date")}>{(p) => <TextInput {...p} required type="date" value={agreementDate} onChange={(e) => setAgreementDate(e.target.value)} />}</Field>
+        <div className="flex justify-end gap-3"><Button type="button" onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" loading={save.isPending}>Save</Button></div>
+      </form>
+    </Modal>
+  );
+}
+
 function CostForm({ eng, line, onClose, onDone }: { eng: Engagement; line: CostLine | null; onClose: () => void; onDone: () => void }) {
+  const { can } = useAuth();
   const [amount, setAmount] = useState(line?.amount ?? "");
   const [currency, setCurrency] = useState(line?.currency ?? "USD");
   const [category, setCategory] = useState(line?.category ?? "labour");
   const [incurredOn, setIncurredOn] = useState(line?.incurred_on ?? today());
   const [description, setDescription] = useState(line?.description ?? "");
+  const [scenarioIds, setScenarioIds] = useState<string[]>(line?.scenarios.map((s) => s.id) ?? []);
+  const scenarios = useQuery({ queryKey: ["scenarios", eng.id], queryFn: () => api<Scenario[]>("GET", `/engagements/${eng.id}/scenarios`), enabled: can("engagement_scenarios.view") });
+  const toggleScenario = (id: string) => setScenarioIds((ids) => (ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id]));
   const save = useMutation({
     mutationFn: () => {
-      const body = { amount, currency, category, incurred_on: incurredOn, description };
+      const body = { amount, currency, category, incurred_on: incurredOn, description, scenario_ids: scenarioIds };
       return line ? api("PATCH", `/engagements/${eng.id}/costs/${line.id}`, body) : api("POST", `/engagements/${eng.id}/costs`, body);
     },
     onSuccess: () => { onDone(); onClose(); },
@@ -103,6 +136,18 @@ function CostForm({ eng, line, onClose, onDone }: { eng: Engagement; line: CostL
           <Field label="Date" error={fieldError(save.error, "incurred_on")}>{(p) => <TextInput {...p} required type="date" value={incurredOn} onChange={(e) => setIncurredOn(e.target.value)} />}</Field>
         </div>
         <Field label="Description" hint="Optional" error={fieldError(save.error, "description")}>{(p) => <TextInput {...p} maxLength={300} value={description} onChange={(e) => setDescription(e.target.value)} />}</Field>
+        {!!scenarios.data?.length && (
+          <fieldset className="space-y-2">
+            <legend className="label mb-1">Scenarios this cost covers</legend>
+            <p className="m-0 mb-2 text-[14px] text-muted">Optional. Tag this as a scenario-based payment, so it's clear which scenarios were paid for and which are still to come.</p>
+            {scenarios.data!.map((s) => (
+              <label key={s.id} className="flex min-h-11 items-center gap-2">
+                <input type="checkbox" checked={scenarioIds.includes(s.id)} onChange={() => toggleScenario(s.id)} /> {s.name}
+              </label>
+            ))}
+            {fieldError(save.error, "scenario_ids") && <span className="field-error" role="alert">{fieldError(save.error, "scenario_ids")}</span>}
+          </fieldset>
+        )}
         <div className="flex justify-end gap-3"><Button type="button" onClick={onClose}>Cancel</Button><Button type="submit" variant="primary" loading={save.isPending}>{line ? "Save" : "Add cost"}</Button></div>
       </form>
     </Modal>

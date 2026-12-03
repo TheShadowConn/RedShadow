@@ -43,6 +43,10 @@ class ImportJob(BaseModel):
         ("everything", "Everything, fix gaps later"),
     ]  # fmt: skip
     DUPLICATES = [("skip", "Skip duplicates"), ("import", "Import duplicates anyway")]
+    SOURCE_FORMATS = [
+        ("csv", "CSV"), ("nessus", "Nessus"), ("burp", "Burp Suite"), ("nmap", "Nmap"),
+        ("zap", "OWASP ZAP"), ("nuclei", "Nuclei"),
+    ]  # fmt: skip
 
     kind = models.CharField(max_length=10, choices=KINDS, default="findings")
     engagement = models.ForeignKey(
@@ -60,6 +64,7 @@ class ImportJob(BaseModel):
     file_purged_at = models.DateTimeField(null=True, blank=True)
     encoding = models.CharField(max_length=16, blank=True)
     delimiter = models.CharField(max_length=2, blank=True)
+    source_format = models.CharField(max_length=8, choices=SOURCE_FORMATS, blank=True)
     headers = models.JSONField(default=list)
     sample = models.JSONField(default=list)  # first rows as lists of cells
     status = models.CharField(max_length=12, choices=STATUSES, default="uploaded")
@@ -102,6 +107,16 @@ class ImportJob(BaseModel):
 
     def __str__(self) -> str:
         return self.original_name
+
+
+_FINDING_SOURCE_LABELS = {"manual": "Manual", "template": "Template"}
+
+
+def finding_source_label(source: str, job: "ImportJob | None") -> str:
+    """How a finding reached its engagement: manual, from a template, a CSV, or which scanner parsed it."""
+    if source == "import" and job is not None:
+        return {**dict(ImportJob.SOURCE_FORMATS), "csv": "CSV import"}.get(job.source_format, "CSV import")
+    return _FINDING_SOURCE_LABELS.get(source, "Import")
 
 
 class ImportRow(models.Model):

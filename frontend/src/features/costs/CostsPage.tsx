@@ -11,9 +11,10 @@ type Total = { currency: string; total: number | string; lines: number };
 type Report = {
   totals: Total[];
   timeline: Array<Total & { month: string }>;
-  by_engagement: Array<Total & { engagement: { id: string; ref: string; name: string } }>;
+  by_engagement: Array<Total & { engagement: { id: string; ref: string; name: string }; agreement_date: string | null }>;
   items: Array<{
     id: string; incurred_on: string; amount: number | string; currency: string; category: string; description: string;
+    scenarios: Array<{ id: string; name: string }>;
     engagement: { id: string; ref: string; name: string };
   }>;
   truncated: boolean;
@@ -107,11 +108,12 @@ export function CostsPage() {
             <h2 className="px-5 pt-5 pb-3 text-xl">By engagement</h2>
             <div className="table-scroll">
               <table className="data-table min-w-[480px]">
-                <thead><tr><th>Engagement</th><th className="text-right">Lines</th><th className="text-right">Total</th></tr></thead>
+                <thead><tr><th>Engagement</th><th>Agreement date</th><th className="text-right">Lines</th><th className="text-right">Total</th></tr></thead>
                 <tbody>
                   {d.by_engagement.map((b) => (
                     <tr key={`${b.engagement.id}${b.currency}`}>
                       <td className="wrap-long"><Link to={`/engagements/${b.engagement.id}?tab=costs`} className="font-medium hover:underline">{b.engagement.name}</Link><span className="mono block text-[14px] text-muted">{b.engagement.ref}</span></td>
+                      <td className="nw">{b.agreement_date ? formatDay(b.agreement_date) : <span className="text-muted">Not set</span>}</td>
                       <td className="num">{b.lines}</td>
                       <td className="num font-medium">{money(b.total, b.currency)}</td>
                     </tr>
@@ -125,7 +127,7 @@ export function CostsPage() {
             <h2 className="px-5 pt-5 pb-3 text-xl">All cost lines</h2>
             <div className="table-scroll hidden md:block">
               <table className="data-table min-w-[720px]">
-                <thead><tr><th>Date</th><th>Engagement</th><th>Category</th><th>Description</th><th className="text-right">Amount</th></tr></thead>
+                <thead><tr><th>Date</th><th>Engagement</th><th>Category</th><th>Description</th><th>Scenarios</th><th className="text-right">Amount</th></tr></thead>
                 <tbody>
                   {d.items.map((c) => (
                     <tr key={c.id}>
@@ -133,6 +135,7 @@ export function CostsPage() {
                       <td className="wrap-long"><Link to={`/engagements/${c.engagement.id}?tab=costs`} className="font-medium hover:underline">{c.engagement.name}</Link><span className="mono block text-[14px] text-muted">{c.engagement.ref}</span></td>
                       <td className="nw">{label(COST_CATEGORIES, c.category)}</td>
                       <td className="wrap-long">{c.description || <span className="text-muted">No description</span>}</td>
+                      <td className="wrap-long">{c.scenarios.length > 0 ? `Scenario-based: ${c.scenarios.map((s) => s.name).join(", ")}` : <span className="text-muted">—</span>}</td>
                       <td className="num font-medium">{money(c.amount, c.currency)}</td>
                     </tr>
                   ))}
@@ -145,6 +148,7 @@ export function CostsPage() {
                   <p className="m-0 flex items-baseline justify-between gap-3"><span className="font-medium [overflow-wrap:anywhere]">{c.engagement.name}</span><span className="mono shrink-0 font-medium">{money(c.amount, c.currency)}</span></p>
                   <p className="m-0 text-[14px] text-muted">{formatDay(c.incurred_on)} · {label(COST_CATEGORIES, c.category)} · <span className="mono">{c.engagement.ref}</span></p>
                   {c.description && <p className="m-0 text-[15px] [overflow-wrap:anywhere]">{c.description}</p>}
+                  {c.scenarios.length > 0 && <p className="m-0 text-[14px] text-muted">Scenario-based: {c.scenarios.map((s) => s.name).join(", ")}</p>}
                 </li>
               ))}
             </ul>

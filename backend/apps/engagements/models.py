@@ -37,6 +37,7 @@ class Engagement(SoftDeleteModel, BaseModel):
     status_before_archive = models.CharField(max_length=16, blank=True)
     start_date = models.DateField()
     end_date = models.DateField()
+    agreement_date = models.DateField(null=True, blank=True)
     scope = models.TextField(blank=True)
     out_of_scope = models.TextField(blank=True)
     objectives = models.TextField(blank=True)
@@ -142,6 +143,7 @@ class EngagementCost(BaseModel):
     description = models.CharField(max_length=300, blank=True)
     incurred_on = models.DateField()
     created_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+    scenarios = models.ManyToManyField("EngagementScenario", blank=True, related_name="costs")
 
     class Meta:
         ordering = ["-incurred_on", "-created_at"]
@@ -153,6 +155,22 @@ class EngagementCost(BaseModel):
 
 
 CATEGORY_CODES = [code for code, _ in EngagementCost.CATEGORIES]
+
+
+class EngagementChecklistItem(BaseModel):
+    """One to-do line of an engagement (schedule a meeting, draft an email, ...). Super Admin only."""
+
+    engagement = models.ForeignKey(Engagement, on_delete=models.CASCADE, related_name="checklist_items")
+    title = models.CharField(max_length=300)
+    due_date = models.DateField(null=True, blank=True)
+    done = models.BooleanField(default=False)
+    created_by = models.ForeignKey("accounts.User", null=True, blank=True, on_delete=models.PROTECT, related_name="+")
+
+    class Meta:
+        ordering = ["done", models.F("due_date").asc(nulls_last=True), "created_at"]
+
+    def audit_label(self) -> str:
+        return self.title
 
 
 class EngagementScenario(BaseModel):

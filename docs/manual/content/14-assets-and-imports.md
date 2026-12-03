@@ -57,12 +57,14 @@ Imported assets are **not onboarded**: they cannot join an engagement and pentes
 
 ## Scanner files
 
-**Imports** also reads scanner results up to 50 MB: Nessus (`.nessus`), Burp (*XML issues* export) and Nmap (`-oX`). The same matching, check, preview and duplicate rules apply as for a CSV.
+**Imports** also reads scanner results up to 50 MB: Nessus (`.nessus`), Burp (*XML issues* export), Nmap (`-oX`), OWASP ZAP (XML or JSON report) and Nuclei (JSON). The same matching, check, preview and duplicate rules apply as for a CSV.
 
-1. If the hosts are not assets yet, choose **Import assets** and upload the scan. Then onboard the new assets and add them to the engagement's scope.
-2. Choose **Import findings**, pick the engagement and upload the Nessus or Burp file. Confirm the suggested columns, check the preview and import.
+1. If the hosts are not assets yet, choose **Import assets** and upload the scan (Nessus, Burp or Nmap only). Then onboard the new assets and add them to the engagement's scope.
+2. Choose **Import findings**, pick the engagement and upload the Nessus, Burp, ZAP or Nuclei file. Confirm the suggested columns, check the preview and import.
 
-Findings arrive as **drafts** for review. Informational results are left out unless you tick *Include informational results*. A host that is not an in-scope asset is reported on its row. Nmap files list hosts and ports only, so they can be imported as assets but not as findings. Open ports appear in the preview and are not saved.
+Findings arrive as **drafts** for review. Informational results are left out unless you tick *Include informational results*. A host that is not an in-scope asset is reported on its row. Nmap files list hosts and ports only, so they can be imported as assets but not as findings. ZAP and Nuclei files list vulnerabilities, not hosts, so they can be imported as findings but not as assets. Open ports appear in the preview and are not saved.
+
+Every finding names its own source: **Manual**, **Template**, **CSV import**, or the exact scanner (**Nessus**, **Burp Suite**, **OWASP ZAP**, **Nuclei**). This shows on the findings list, on the finding page (with the uploaded file name), and in the CSV export, so a finding brought in by an automated scan is never mistaken for one entered or imported by hand.
 
 ## When an import has problems
 

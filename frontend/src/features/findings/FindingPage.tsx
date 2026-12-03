@@ -156,6 +156,7 @@ function Meta({ f }: { f: Finding }) {
     ["Assigned pentester", userName(f.assigned_pentester)],
     ["Remediation owner", userName(f.remediation_owner)],
     ["Reported by", userName(f.reported_by)],
+    ["Source", f.imported_from ? <span key="s">{f.source_label} <span className="text-muted">({f.imported_from.file})</span></span> : f.source_label],
     ["Discovered", formatDay(f.discovered_at)],
     ...(f.due_date ? [["Due", formatDay(f.due_date)] as [string, React.ReactNode]] : []),
     ...(f.resolved_at && f.status === "pending_verification" ? [["Fix submitted", formatDate(f.resolved_at)] as [string, React.ReactNode]] : []),

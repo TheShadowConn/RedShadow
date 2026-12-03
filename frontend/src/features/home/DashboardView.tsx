@@ -274,6 +274,22 @@ function Body({ d }: { d: Dashboard }) {
               )}
             </Panel>
           )}
+          {kind === "admin" && d.checklist && (
+            <Panel title="Checklist due dates" wide>
+              {d.checklist.items.length === 0 ? <p className="m-0 text-muted">No open checklist items. Add to-dos on an engagement's Checklist tab.</p> : (
+                <ul className="m-0 list-none divide-y divide-line p-0">
+                  {d.checklist.items.map((i) => (
+                    <li key={i.id}>
+                      <Link to={`/engagements/${i.engagement.id}?tab=checklist`} className="flex min-h-11 flex-wrap items-center justify-between gap-x-3 gap-y-1 py-3 hover:bg-raised">
+                        <span className="min-w-0 flex-1 basis-48"><span className="block font-medium">{i.title}</span><span className="block text-[14px] text-muted"><span className="mono">{i.engagement.ref}</span> · {i.engagement.name}</span></span>
+                        <span className="text-[14px] text-muted">{i.due_date ? `Due ${formatDay(i.due_date)}` : "No date"}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Panel>
+          )}
           {kind === "admin" && d.top_organisations && (
             <Panel title="Most critical exposure">
               {d.top_organisations.length === 0 ? <p className="m-0 text-muted">No open critical or high findings.</p> : (

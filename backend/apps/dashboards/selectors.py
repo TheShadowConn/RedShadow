@@ -306,14 +306,17 @@ def cost_report(user, params) -> dict:
     ]  # fmt: skip
     by_engagement = [
         {"engagement": {"id": str(r["engagement_id"]), "ref": r["engagement__ref"], "name": r["engagement__name"]},
-         "currency": r["currency"], "total": r["total"], "lines": r["lines"]}
-        for r in ordered.values("engagement_id", "engagement__ref", "engagement__name", "currency")
-        .annotate(total=Sum("amount"), lines=Count("pk")).order_by("engagement__ref", "currency")
+         "currency": r["currency"], "total": r["total"], "lines": r["lines"],
+         "agreement_date": r["engagement__agreement_date"]}
+        for r in ordered.values(
+            "engagement_id", "engagement__ref", "engagement__name", "engagement__agreement_date", "currency"
+        ).annotate(total=Sum("amount"), lines=Count("pk")).order_by("engagement__ref", "currency")
     ]  # fmt: skip
-    rows = list(qs.select_related("engagement")[: COST_ITEM_LIMIT + 1])
+    rows = list(qs.select_related("engagement").prefetch_related("scenarios")[: COST_ITEM_LIMIT + 1])
     items = [
         {"id": str(c.pk), "incurred_on": c.incurred_on, "amount": c.amount, "currency": c.currency,
          "category": c.category, "description": c.description,
+         "scenarios": [{"id": str(s.pk), "name": s.name} for s in c.scenarios.all()],
          "engagement": {"id": str(c.engagement_id), "ref": c.engagement.ref, "name": c.engagement.name}}
         for c in rows[:COST_ITEM_LIMIT]
     ]  # fmt: skip
@@ -389,9 +392,35 @@ def scenarios_block(user, today, kind: str = "admin") -> dict:
     }
 
 
+CHECKLIST_LIMIT = 20
+
+
+def checklist_block(user) -> dict | None:
+    """Open to-do items due soonest first, across every engagement. None unless engagement_checklist.view."""
+    from apps.engagements.models import EngagementChecklistItem
+
+    if not has_platform_perm(user, "engagement_checklist.view"):
+        return None
+    scope = scope_engagements(user)
+    rows = (
+        EngagementChecklistItem.objects.filter(engagement__in=scope, done=False)
+        .select_related("engagement")
+        .order_by(F("due_date").asc(nulls_last=True), "created_at")[:CHECKLIST_LIMIT]
+    )
+    return {
+        "open": EngagementChecklistItem.objects.filter(engagement__in=scope, done=False).count(),
+        "items": [
+            {"id": str(i.pk), "title": i.title, "due_date": i.due_date,
+             "engagement": {"id": str(i.engagement_id), "ref": i.engagement.ref, "name": i.engagement.name}}
+            for i in rows
+        ],  # fmt: skip
+    }
+
+
 def admin(user, today) -> dict:
     return {
         "costs": costs_block(user),
+        "checklist": checklist_block(user),
         "top_organisations": top_organisations(user),
         "next_due": next_due(user, today),
         "integrity": integrity(),
