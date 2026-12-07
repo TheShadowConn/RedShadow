@@ -1,4 +1,4 @@
-name: redshadow-oss
+name: redshadow
 
 x-backend: &backend
   build:
