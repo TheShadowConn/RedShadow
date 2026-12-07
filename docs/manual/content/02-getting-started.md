@@ -13,6 +13,12 @@ Open the address your administrator gave you, for example `https://redshadow.exa
 
 > **Warning:** Recovery codes are shown only once. Each works one time. Store them in your password manager. If you lose both your device and your codes, an administrator must reset your two-step verification.
 
+If your administrator has connected single sign-on, a button for it appears below the password form; it only works for accounts an administrator already created.
+
+### Quick start
+
+The first time you sign in, a **Quick start** panel walks through finding your engagement, reviewing findings, assigning and remediating, requesting a retest and generating a report. Reopen it any time with the help (?) icon in the top bar.
+
 ### Loading
 
 While RedShadow loads a page, a list or a saved change, you see the eclipse "O" of the logo: a red arc circles the ring while the red cut pulses. A button that is saving shows a small white version and cannot be pressed twice. If your system is set to reduce motion, the animation stays still.
