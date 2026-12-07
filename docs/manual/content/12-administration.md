@@ -58,6 +58,16 @@ Settings are environment variables in `.env` (see `.env.example`). The most usef
 
 After changing a value run `make up` to apply it.
 
+## Administration page: certificate, SSO and email
+
+A Super Admin opens **Administration** in the menu to see the live status of three things, each with its own card and its own "how to configure" steps, so you rarely need to look anything up elsewhere:
+
+- **SSL / TLS certificate** — self-signed, your own, or off, with the subject, issuer and days left, and the steps to switch to your own certificate.
+- **Single sign-on (SSO)** — whether OIDC sign-in is on, the four endpoint URLs, and the steps to connect an identity provider such as Azure AD or Okta. SSO never creates accounts: add the person under **Users** first, then they sign in with either password or SSO.
+- **Email (SMTP)** — whether outgoing email is on, the host, port and from address, and the steps to configure it. While it is off, notifications still appear in the app but no email is sent.
+
+Each card tells you what is missing (for example a client secret or SMTP password not set) without ever showing the secret itself.
+
 ## Backup and restore in the app
 
 A Super Admin opens **Backup and restore** in the menu.
