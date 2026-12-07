@@ -60,7 +60,7 @@ export function QueueView(p: Props) {
   const toggleAll = () => setPicked(allTicked ? new Map() : new Map(tickable.map((r) => [r.id, r])));
 
   const filterControls = (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+    <div className="flex flex-wrap items-end gap-x-5 gap-y-3">
       <Select aria-label="Engagement" className="sm:max-w-64" value={f.engagement} onChange={(e) => set({ engagement: e.target.value })}>
         <option value="">All engagements</option>
         {engagements.data?.results.map((e) => <option key={e.id} value={e.id}>{e.ref} {e.name}</option>)}
