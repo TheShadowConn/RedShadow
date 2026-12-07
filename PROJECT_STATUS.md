@@ -2,6 +2,20 @@
 
 Updated: 2026-12-07.
 
+## Remediation filter row alignment + full QA suite pass (2026-12-07)
+
+Remediation tab: the severity checkboxes (inside a `<fieldset>` with a legend) and the "Assigned to me" checkbox were vertically centered against each other in the filter row — different box heights meant their checkboxes didn't line up. Filter row switched from `items-center` to `items-end` (`frontend/src/features/remediation/QueueView.tsx`), PR #31, merged.
+
+Full click-through QA pass across every nav page and every role (Super Admin, Pentester, Remediation, External Vendor, System Owner), plus the create → publish → assign → remediate → verify → close finding lifecycle end to end (audit trail, notifications and RBAC scoping all confirmed correct in both directions). One real bug found and fixed: publishing a finding with unreviewed import gaps correctly fails server-side with a clear message, but the UI replaced every 409 on that action with a hardcoded "Someone else changed this finding" message, hiding the real, actionable reason — now shows the server's actual message (`frontend/src/features/findings/FindingPage.tsx`), branch `fix/finding-conflict-error-message`, PR pending (push blocked by this session's own tool classifier, not a code issue).
+
+## Compose project-name reverted back to `redshadow` (PR #30, merged, 2026-12-07)
+
+The `redshadow-oss` rename in PR #27 broke in-place upgrades: it changes the Compose volume prefix, so an existing deployment's `redshadow_pgdata`/`redshadow_secrets`/`redshadow_media` are silently orphaned and the app starts against fresh, empty volumes with no error. `name:` is back to `redshadow`. The sibling-checkout collision PR #27 was fixing should be handled per-deployment with a local (gitignored) `.env` `COMPOSE_PROJECT_NAME` override instead of changing the shipped default. On an install already stuck on empty `redshadow-oss_*` volumes: `docker compose down -v`, pull this fix, `docker compose up -d --build` reattaches to the original volumes and migrates forward cleanly (the orphaned volumes' own secrets already match their own data, so no manual password/MFA-key reconciliation is needed).
+
+## Release 1.6.0, manual update, Compose project-name fix, site backups (2026-12-07)
+
+Release 1.6.0 (PR #26 feat/sso-smtp-admin-quickstart, PR #27 release/1.6.0, tag `v1.6.0`): single sign-on, Administration page (TLS/SSO/email status), in-app quick start — see the section below for detail. `docs/manual/RedShadow-User-Manual.pdf` updated for all three features plus a 1.6.0 revision-history line (PR #28). `docker-compose.yml`'s Compose project `name:` changed `redshadow` → `redshadow-oss` in the same PR, after it collided with a sibling `../RedShadow` dev checkout sharing the default name and briefly recreated that stack's live `db` container. The live Pages site and the never-committed pre-redesign "Old Site" were both snapshotted to `site-backups/` (outside `site/`, excluded from `pages.yml`'s publish path) in PR #29 (merged), ahead of a planned redesign.
+
 ## Single sign-on, SMTP and TLS status, in-app quick start (2026-12-07)
 
 - **Single sign-on (OIDC)**, alongside password sign-in: `apps/accounts/oidc.py` matches the IdP's `email` claim to an existing, active user and never provisions an account. Off by default (`OIDC_RP_CLIENT_ID` empty).
