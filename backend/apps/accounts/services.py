@@ -58,7 +58,8 @@ def validate_new_password(password: str, user: User | None = None) -> None:
 
 
 def start_session(request, user: User, mfa_verified: bool) -> None:
-    session = request._request.session
+    """``request`` is a DRF Request everywhere except the OIDC callback, a plain Django view."""
+    session = getattr(request, "_request", request).session
     session.flush()  # new session key: prevents fixation
     session["uid"] = str(user.pk)
     session["sv"] = user.session_version

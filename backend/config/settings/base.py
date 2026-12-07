@@ -10,9 +10,13 @@ SECRET_KEY = secret("SECRET_KEY")
 DEBUG = False
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",") if h.strip()]
 
-# django.contrib.auth is intentionally NOT installed: authentication is our own session +
-# MFA layer (apps.accounts). Only its hashers and password validators are reused.
+# django.contrib.auth's session/login flow is NOT used: authentication is our own session + MFA
+# layer (apps.accounts). The app itself is installed only because mozilla-django-oidc (SSO) needs
+# its Permission/Group models importable; those tables stay empty, RedShadow's own RBAC is the
+# only authority over what a user can do.
 INSTALLED_APPS = [
+    "django.contrib.contenttypes",
+    "django.contrib.auth",
     "django.contrib.sessions",
     "rest_framework",
     "apps.core",
@@ -91,7 +95,8 @@ RISK_ACCEPT_MAX_DAYS = int(os.environ.get("RISK_ACCEPT_MAX_DAYS", "365"))
 ATTACHMENT_MAX_BYTES = int(os.environ.get("UPLOAD_MAX_MB", "25")) * 1024 * 1024
 ATTACHMENT_RETENTION_DAYS = int(os.environ.get("ATTACHMENT_RETENTION_DAYS", "30"))  # soft-deleted files kept this long
 
-TLS_ON = os.environ.get("TLS_MODE", "selfsigned") != "off"
+TLS_MODE = os.environ.get("TLS_MODE", "selfsigned")
+TLS_ON = TLS_MODE != "off"
 
 # Sessions: server-side, HttpOnly, rotated on login. Idle timeout slides with each request.
 # Optional email for notifications. Off while EMAIL_HOST is empty. The password is read from a file, never from .env.
@@ -105,6 +110,24 @@ _email_pw_file = os.environ.get("EMAIL_HOST_PASSWORD_FILE", "")
 EMAIL_HOST_PASSWORD = open(_email_pw_file).read().strip() if _email_pw_file else ""  # noqa: SIM115
 EMAIL_TIMEOUT = 10
 APP_BASE_URL = os.environ.get("APP_BASE_URL", "").rstrip("/")
+
+AUTH_USER_MODEL = "accounts.User"
+
+# Single sign-on (OIDC): off while OIDC_RP_CLIENT_ID is empty. Works alongside password sign-in;
+# never provisions an account (OIDC_CREATE_USER below) — matches super-admin-only user creation.
+OIDC_RP_CLIENT_ID = os.environ.get("OIDC_RP_CLIENT_ID", "")
+OIDC_ENABLED = bool(OIDC_RP_CLIENT_ID)
+OIDC_RP_CLIENT_SECRET = secret("OIDC_RP_CLIENT_SECRET", "") if OIDC_ENABLED else ""
+OIDC_OP_AUTHORIZATION_ENDPOINT = os.environ.get("OIDC_OP_AUTHORIZATION_ENDPOINT", "")
+OIDC_OP_TOKEN_ENDPOINT = os.environ.get("OIDC_OP_TOKEN_ENDPOINT", "")
+OIDC_OP_USER_ENDPOINT = os.environ.get("OIDC_OP_USER_ENDPOINT", "")
+OIDC_OP_JWKS_ENDPOINT = os.environ.get("OIDC_OP_JWKS_ENDPOINT", "")
+OIDC_RP_SIGN_ALGO = os.environ.get("OIDC_RP_SIGN_ALGO", "RS256")
+OIDC_RP_SCOPES = "openid email profile"
+OIDC_CREATE_USER = False
+OIDC_STORE_ACCESS_TOKEN = False
+OIDC_STORE_ID_TOKEN = False
+AUTHENTICATION_BACKENDS = ["apps.accounts.oidc.RedShadowOIDCBackend"]
 
 SESSION_ENGINE = "django.contrib.sessions.backends.db"
 SESSION_COOKIE_NAME = "rs_session"

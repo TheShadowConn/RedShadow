@@ -14,3 +14,4 @@ defusedxml>=0.7.1,<1
 nh3>=0.2.18,<1
 markdown>=3.7,<4
 weasyprint>=70,<71
+mozilla-django-oidc>=4,<5

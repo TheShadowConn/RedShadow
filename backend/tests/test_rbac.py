@@ -311,8 +311,11 @@ COVERED_ROUTES = {
     "import-asset-template", "user-deletion-impact",
     # Asset tags: covered by tests/test_asset_tags.py
     "system-overview", "system-backup", "system-restore",  # tests/test_backup_restore.py
+    "system-tls-sso",  # Administration: covered by tests/test_system_admin.py
     "asset-tags", "asset-departments", "asset-export", "asset-assign-tags", "asset-rename-tag", "asset-delete-tag",
     "finding-notes", "finding-evidence", "finding-remove-evidence", "finding-template-list", "finding-template-detail",
+    # SSO: covered by tests/test_sso.py
+    "oidc_authentication_init", "oidc_authentication_callback",
 }  # fmt: skip
 
 

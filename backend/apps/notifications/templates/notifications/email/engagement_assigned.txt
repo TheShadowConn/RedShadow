@@ -1,0 +1,18 @@
+RedShadow — Remediation assignment
+
+{{ actor_name }} assigned you to {{ engagement_ref }}.
+
+You are now the remediation owner for {{ engagement_name }}. {{ total }} finding{{ total|pluralize }} from this engagement need{{ total|pluralize:",s" }} your review and sign-off.
+
+Engagement:    {{ engagement_ref }} — {{ engagement_name }}
+Assigned by:   {{ actor_name }}{% if actor_role %} ({{ actor_role }}){% endif %}
+Review window: {{ days_left }} day{{ days_left|pluralize }} — due {{ due_date }}
+Total findings: {{ total }}
+
+By severity: {{ critical }} critical, {{ high }} high, {{ medium }} medium, {{ low }} low.
+
+Review findings: {{ link }}
+
+No RedShadow account? Contact your organisation's administrator for access.
+
+RedShadow Pentest Management — this is an automated notification, please do not reply.

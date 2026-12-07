@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>RedShadow</title></head>
+<body style="margin:0;background:#dfe3e5;font-family:-apple-system,'Segoe UI',sans-serif;padding:40px 0;">
+<table role="presentation" width="640" align="center" cellpadding="0" cellspacing="0" style="background:#ffffff;border-radius:8px;overflow:hidden;box-shadow:0 1px 3px rgba(0,0,0,.15);">
+<tr><td style="background:#f7f9fa;padding:32px 40px 24px;border-bottom:1px solid rgb(31 48 56 / .14);">
+<svg width="170" height="24" viewBox="-12.00 -12.00 872.28 124.00" xmlns="http://www.w3.org/2000/svg">
+<path fill="#ff2a1a" d="M683.3 32V77C683.3 78.1 682.4 79 681.3 79H649.3C648.19 79 647.3 78.1 647.3 77V68L683.3 32Z"/>
+<path fill="#0a0a0b" d="M650.3 0H680.3C695.21 0 707.3 12.09 707.3 27V73C707.3 87.91 695.21 100 680.3 100H650.3C635.38 100 623.3 87.91 623.3 73V27C623.3 12.09 635.38 0 650.3 0ZM169 0H222C236.91 0 249 12.09 249 27V73C249 87.91 236.91 100 222 100H169ZM530.1 0H583.1C598.01 0 610.1 12.09 610.1 27V73C610.1 87.91 598.01 100 583.1 100H530.1ZM714.4 0H735.1L753.04 66.96L770.99 0H791.69L809.63 66.96L827.58 0H848.28L821.49 100H797.78L781.34 38.64L764.9 100H741.19ZM0 0H51.16C64.88 0 76 11.12 76 24.84V34.16C76 42.43 71.96 49.75 65.75 54.27L78 100H57.29L46.31 59H20V100H0ZM351.8 0H371.8V38.5H409.8V0H429.8V100H409.8V55.5H371.8V100H351.8ZM468.09 0H491.8L507.95 60.27L518.6 100H497.89L490.52 72.5H469.37L462.01 100H441.3L451.95 60.27L453.22 55.5ZM90 0H154V17H110V38.5H148V55.5H110V83H154V100H90ZM286.85 0H309.55C321.78 0 332 8.55 334.58 20H314.9C314.23 18.25 312.54 17 310.55 17H285.85C283.28 17 281.2 19.08 281.2 21.65V36.85C281.2 39.42 283.28 41.5 285.85 41.5H309.55C323.72 41.5 335.2 52.98 335.2 67.15V74.35C335.2 88.52 323.72 100 309.55 100H286.85C274.62 100 264.4 91.45 261.82 80H281.5C282.17 81.75 283.86 83 285.85 83H310.55C313.12 83 315.2 80.92 315.2 78.35V63.15C315.2 60.58 313.12 58.5 310.55 58.5H286.85C272.68 58.5 261.2 47.02 261.2 32.85V25.65C261.2 11.48 272.68 0 286.85 0ZM649.3 17C645.98 17 643.3 19.69 643.3 23V77C643.3 80.31 645.98 83 649.3 83H681.3C684.61 83 687.3 80.31 687.3 77V23C687.3 19.69 684.61 17 681.3 17ZM550.1 17V83H584.1C587.41 83 590.1 80.31 590.1 77V23C590.1 19.69 587.41 17 584.1 17ZM189 17V83H223C226.31 83 229 80.31 229 77V23C229 19.69 226.31 17 223 17ZM20 17V42H52.16C54.28 42 56 40.28 56 38.16V20.84C56 18.72 54.28 17 52.16 17ZM485.97 55.5 479.95 33.04 473.93 55.5Z"/>
+</svg>
+<div style="height:3px;width:46px;background:#e5383b;margin-top:22px;border-radius:2px;"></div>
+<div style="color:#5d6b72;font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-top:10px;">Remediation assignment</div>
+</td></tr>
+
+<tr><td style="padding:36px 44px 0;">
+<p style="margin:0 0 8px;color:#1f3038;font-size:20px;font-weight:700;">{{ actor_name }} assigned you to {{ engagement_ref }}</p>
+<p style="margin:0;color:#5d6b72;font-size:14.5px;line-height:1.6;">You are now the remediation owner for {{ engagement_name }}. {{ total }} finding{{ total|pluralize }} from this engagement need{{ total|pluralize:",s" }} your review and sign-off.</p>
+</td></tr>
+
+<tr><td style="padding:28px 44px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid rgb(31 48 56 / .14);border-radius:6px;">
+<tr>
+<td style="padding:14px 18px;border-bottom:1px solid rgb(31 48 56 / .1);width:38%;color:#5d6b72;font-size:13px;">Engagement</td>
+<td style="padding:14px 18px;border-bottom:1px solid rgb(31 48 56 / .1);color:#1f3038;font-size:13px;font-weight:600;">{{ engagement_ref }} — {{ engagement_name }}</td>
+</tr>
+<tr>
+<td style="padding:14px 18px;border-bottom:1px solid rgb(31 48 56 / .1);color:#5d6b72;font-size:13px;">Assigned by</td>
+<td style="padding:14px 18px;border-bottom:1px solid rgb(31 48 56 / .1);color:#1f3038;font-size:13px;font-weight:600;">{{ actor_name }}{% if actor_role %} ({{ actor_role }}){% endif %}</td>
+</tr>
+<tr>
+<td style="padding:14px 18px;border-bottom:1px solid rgb(31 48 56 / .1);color:#5d6b72;font-size:13px;">Review window</td>
+<td style="padding:14px 18px;border-bottom:1px solid rgb(31 48 56 / .1);color:#1f3038;font-size:13px;font-weight:600;">{{ days_left }} day{{ days_left|pluralize }} — due {{ due_date }}</td>
+</tr>
+<tr>
+<td style="padding:14px 18px;color:#5d6b72;font-size:13px;">Total findings</td>
+<td style="padding:14px 18px;color:#1f3038;font-size:13px;font-weight:600;">{{ total }}</td>
+</tr>
+</table>
+</td></tr>
+
+<tr><td style="padding:28px 44px 0;">
+<p style="margin:0 0 14px;color:#1f3038;font-size:12.5px;font-weight:600;letter-spacing:.03em;">BY SEVERITY</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+<tr>
+<td style="width:25%;padding:18px 0;text-align:center;background:#fbe5e3;border:1px solid rgb(179 38 30 / .25);border-radius:6px;">
+  <div style="font-size:24px;font-weight:700;color:#b3261e;">{{ critical }}</div>
+  <div style="font-size:11px;color:#b3261e;text-transform:uppercase;letter-spacing:.04em;margin-top:4px;">Critical</div>
+</td>
+<td style="width:20px;"></td>
+<td style="width:25%;padding:18px 0;text-align:center;background:#fbf0d6;border:1px solid rgb(166 53 9 / .25);border-radius:6px;">
+  <div style="font-size:24px;font-weight:700;color:#a63509;">{{ high }}</div>
+  <div style="font-size:11px;color:#a63509;text-transform:uppercase;letter-spacing:.04em;margin-top:4px;">High</div>
+</td>
+<td style="width:20px;"></td>
+<td style="width:25%;padding:18px 0;text-align:center;background:#f3ecd8;border:1px solid rgb(122 80 0 / .25);border-radius:6px;">
+  <div style="font-size:24px;font-weight:700;color:#7a5000;">{{ medium }}</div>
+  <div style="font-size:11px;color:#7a5000;text-transform:uppercase;letter-spacing:.04em;margin-top:4px;">Medium</div>
+</td>
+<td style="width:20px;"></td>
+<td style="width:25%;padding:18px 0;text-align:center;background:#e6edf0;border:1px solid rgb(71 85 105 / .25);border-radius:6px;">
+  <div style="font-size:24px;font-weight:700;color:#475569;">{{ low }}</div>
+  <div style="font-size:11px;color:#475569;text-transform:uppercase;letter-spacing:.04em;margin-top:4px;">Low</div>
+</td>
+</tr>
+</table>
+</td></tr>
+
+<tr><td style="padding:34px 44px 10px;text-align:center;">
+<a href="{{ link }}" style="display:inline-block;background:#0d7480;color:#ffffff;text-decoration:none;font-weight:600;font-size:14.5px;padding:14px 34px;border-radius:6px;">Review findings in RedShadow</a>
+</td></tr>
+<tr><td style="padding:16px 44px 40px;text-align:center;">
+<p style="margin:0;color:#5d6b72;font-size:12.5px;">No RedShadow account? Contact your organisation's administrator for access.</p>
+</td></tr>
+
+<tr><td style="background:#f7f9fa;padding:22px 44px;border-top:1px solid rgb(31 48 56 / .14);">
+<p style="margin:0;color:#5d6b72;font-size:11.5px;">RedShadow Pentest Management · This is an automated notification — please do not reply to this email.</p>
+</td></tr>
+</table>
+</body></html>

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
-import { Bug, Building2, Coins, Info, Server, CalendarDays, ClipboardCheck, FileUp, FileText, Palette, Crosshair, FileStack, ScrollText, LayoutDashboard, MoreHorizontal, LogOut, Moon, Repeat2, ShieldCheck, Sun, UserCircle, Users, Wrench, type LucideIcon, Network, DatabaseBackup } from "lucide-react";
+import { Bug, Building2, Coins, HelpCircle, Info, Server, CalendarDays, ClipboardCheck, FileUp, FileText, Palette, Crosshair, FileStack, ScrollText, LayoutDashboard, MoreHorizontal, LogOut, Moon, Repeat2, ShieldCheck, Sun, UserCircle, Users, Wrench, type LucideIcon, Network, DatabaseBackup, ShieldAlert } from "lucide-react";
 
 import { useAuth } from "../api/auth";
 import { Credit } from "../design/Credit";
@@ -11,6 +11,7 @@ import { IntegrityBanner } from "../features/audit/IntegrityBanner";
 import { CommandPalette, SearchButton } from "./CommandPalette";
 import { IdleWarning } from "./IdleWarning";
 import { NotificationBell } from "./NotificationBell";
+import { QuickStart, useAutoQuickStart } from "./QuickStart";
 import { useSignOut } from "../features/auth/RestrictionFlow";
 import { UndoBar } from "../design/undo";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -37,6 +38,7 @@ const ITEMS: Item[] = [
   { to: "/users", label: "Users", icon: Users, perm: "users.view" },
   { to: "/roles", label: "Roles", icon: ShieldCheck, perm: "roles.view" },
   { to: "/backup", label: "Backup and restore", icon: DatabaseBackup, perm: "settings.manage" },
+  { to: "/administration", label: "Administration", icon: ShieldAlert, perm: "settings.manage" },
   { to: "/account", label: "Account", icon: UserCircle },
   { to: "/about", label: "About", icon: Info },
 ];
@@ -78,6 +80,7 @@ export function Shell() {
   const primarySet = fixer ? MOBILE_PRIMARY_FIXERS : MOBILE_PRIMARY;
   const [more, setMore] = useState(false);
   const [search, setSearch] = useState(false);
+  const [quickStart, setQuickStart] = useAutoQuickStart();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = /^(INPUT|TEXTAREA|SELECT)$/.test((e.target as HTMLElement)?.tagName) || (e.target as HTMLElement)?.isContentEditable;
@@ -134,6 +137,9 @@ export function Shell() {
           <SearchButton onOpen={() => setSearch(true)} />
           <div className="flex items-center gap-2">
             <NotificationBell />
+            <button type="button" onClick={() => setQuickStart(true)} aria-label="Quick start" className="btn btn-secondary btn-icon">
+              <HelpCircle size={20} aria-hidden />
+            </button>
             <button
               type="button"
               onClick={toggle}
@@ -144,6 +150,7 @@ export function Shell() {
             </button>
           </div>
         </header>
+        <QuickStart open={quickStart} onClose={() => setQuickStart(false)} />
         <main id="main" className="mx-auto w-full max-w-[1600px] flex-1 p-3 sm:p-4 lg:p-6">
           <UndoBar />
           <ErrorBoundary key={location.pathname}>

@@ -43,6 +43,12 @@ x-backend-env: &backend-env
   EMAIL_USE_TLS: ${EMAIL_USE_TLS:-true}
   EMAIL_FROM: ${EMAIL_FROM:-redshadow@localhost}
   APP_BASE_URL: ${APP_BASE_URL:-}
+  OIDC_RP_CLIENT_ID: ${OIDC_RP_CLIENT_ID:-}
+  OIDC_OP_AUTHORIZATION_ENDPOINT: ${OIDC_OP_AUTHORIZATION_ENDPOINT:-}
+  OIDC_OP_TOKEN_ENDPOINT: ${OIDC_OP_TOKEN_ENDPOINT:-}
+  OIDC_OP_USER_ENDPOINT: ${OIDC_OP_USER_ENDPOINT:-}
+  OIDC_OP_JWKS_ENDPOINT: ${OIDC_OP_JWKS_ENDPOINT:-}
+  OIDC_RP_SIGN_ALGO: ${OIDC_RP_SIGN_ALGO:-RS256}
 
 services:
   secrets-init:
@@ -143,6 +149,8 @@ services:
       - secrets:/run/secrets:ro
       - media:/data/media
       - staging:/data/staging
+      - nginxtls:/data/tls-selfsigned:ro
+      - ${TLS_CERT_DIR:-./tls}:/data/tls-provided:ro
     healthcheck:
       test:
         - CMD

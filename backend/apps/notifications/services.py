@@ -1,8 +1,9 @@
 """Create notifications. Call inside the transaction of the change being announced."""
 
 from django.conf import settings
-from django.core.mail import send_mail
-from django.db import transaction
+from django.core.mail import EmailMultiAlternatives, send_mail
+from django.db import models, transaction
+from django.template.loader import render_to_string
 from django.utils import timezone
 
 from .models import Notification, NotificationPreference
@@ -81,6 +82,44 @@ def notify(
     Notification.objects.bulk_create(rows)
     _email(rows, group)
     return len(rows)
+
+
+def send_remediation_assignment_email(user, actor, eng) -> None:
+    """Branded assignment email for a Remediation member, with the finding counts they'll own on this
+    engagement. Sent in addition to the in-app notification; never raises (email is a courtesy)."""
+    from apps.findings.selectors import scope_findings
+
+    if not settings.EMAIL_ENABLED or not user.email:
+        return
+    if not NotificationPreference.objects.filter(user=user, email_enabled=True).exists():
+        return
+    counts = dict(
+        scope_findings(user).filter(engagement=eng).values_list("severity").annotate(n=models.Count("id"))
+    )
+    context = {
+        "actor_name": actor.display_name or actor.email,
+        "actor_role": actor.role.name if actor.role_id else "",
+        "engagement_ref": eng.ref,
+        "engagement_name": eng.name,
+        "total": sum(counts.values()),
+        "critical": counts.get("critical", 0),
+        "high": counts.get("high", 0),
+        "medium": counts.get("medium", 0),
+        "low": counts.get("low", 0) + counts.get("info", 0),
+        "days_left": max((eng.end_date - timezone.localdate()).days, 0),
+        "due_date": eng.end_date.strftime("%d %B %Y"),
+        "link": f"{settings.APP_BASE_URL}{eng_link(eng)}" if settings.APP_BASE_URL else eng_link(eng),
+    }
+    text_body = render_to_string("notifications/email/engagement_assigned.txt", context)
+    html_body = render_to_string("notifications/email/engagement_assigned.html", context)
+    subject = f"RedShadow: you've been assigned to {eng.ref}"
+
+    def _send():
+        msg = EmailMultiAlternatives(subject, text_body, None, [user.email])
+        msg.attach_alternative(html_body, "text/html")
+        msg.send(fail_silently=True)
+
+    transaction.on_commit(_send)
 
 
 def engagement_people(eng):

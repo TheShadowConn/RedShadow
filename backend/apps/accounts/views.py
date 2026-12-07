@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.middleware.csrf import get_token
 from rest_framework import status
 from rest_framework.permissions import AllowAny, BasePermission
@@ -30,7 +31,12 @@ class CsrfView(APIView):
     permission_classes = [AllowAny]
 
     def get(self, request):
-        return Response({"csrfToken": get_token(request._request)})
+        sso_enabled = bool(settings.OIDC_RP_CLIENT_ID)
+        return Response({
+            "csrfToken": get_token(request._request),
+            "ssoEnabled": sso_enabled,
+            "ssoLoginUrl": "/api/v1/auth/oidc/login" if sso_enabled else "",
+        })  # fmt: skip
 
 
 class LoginView(APIView):

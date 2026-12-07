@@ -1,9 +1,11 @@
 from django.urls import include, path
+from mozilla_django_oidc.views import OIDCAuthenticationRequestView
 from rest_framework.routers import SimpleRouter
 
 from apps.rbac.views import PermissionViewSet, RoleViewSet
 
 from . import views
+from .oidc import RedShadowOIDCCallbackView
 from .user_views import UserViewSet
 
 router = SimpleRouter(trailing_slash=False)
@@ -21,6 +23,8 @@ auth_patterns = [
     path("mfa/setup", views.MfaSetupView.as_view(), name="auth-mfa-setup"),
     path("mfa/confirm", views.MfaConfirmView.as_view(), name="auth-mfa-confirm"),
     path("mfa/verify", views.MfaVerifyView.as_view(), name="auth-mfa-verify"),
+    path("oidc/login", OIDCAuthenticationRequestView.as_view(), name="oidc_authentication_init"),
+    path("oidc/callback", RedShadowOIDCCallbackView.as_view(), name="oidc_authentication_callback"),
 ]
 
 urlpatterns = [path("auth/", include(auth_patterns)), path("", include(router.urls))]
