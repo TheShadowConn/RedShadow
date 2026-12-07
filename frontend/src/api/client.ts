@@ -16,12 +16,24 @@ export class ApiError extends Error {
 }
 
 let csrfToken: string | null = null;
+let ssoInfo: { enabled: boolean; loginUrl: string } | null = null;
+
+async function fetchCsrf(): Promise<{ csrfToken: string; ssoEnabled: boolean; ssoLoginUrl: string }> {
+  const res = await fetch("/api/v1/auth/csrf", { credentials: "same-origin" });
+  return res.json();
+}
 
 async function getCsrf(force = false): Promise<string> {
   if (csrfToken && !force) return csrfToken;
-  const res = await fetch("/api/v1/auth/csrf", { credentials: "same-origin" });
-  csrfToken = ((await res.json()) as { csrfToken: string }).csrfToken;
+  const data = await fetchCsrf();
+  csrfToken = data.csrfToken;
+  ssoInfo = { enabled: data.ssoEnabled, loginUrl: data.ssoLoginUrl };
   return csrfToken;
+}
+
+export async function getSsoInfo(): Promise<{ enabled: boolean; loginUrl: string }> {
+  if (!ssoInfo) await getCsrf();
+  return ssoInfo!;
 }
 
 type Body = Record<string, unknown> | undefined;

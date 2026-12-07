@@ -432,6 +432,8 @@ def add_member(request, actor, eng: Engagement, user: User, role_override, findi
         _bump_sessions(user.pk)
         inbox.notify([user], "engagement.added", f"You were added to {eng.ref}", body=eng.name,
                      link=inbox.eng_link(eng), actor=actor, engagement=eng)
+        if (role_override or user.role).name == "Remediation":
+            inbox.send_remediation_assignment_email(user, actor, eng)
     return member
 
 

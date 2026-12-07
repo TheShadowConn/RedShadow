@@ -131,8 +131,8 @@ export function BackupPage() {
       {q.isPending && <LoadingRows rows={4} />}
       {q.isError && !was.current && <ErrorState error={q.error} onRetry={() => void q.refetch()} />}
       {q.data && (
-        <div className="flex max-w-3xl flex-col gap-6">
-          <p className="m-0 text-muted">{last?.last_at ? `Last backup: ${formatDate(last.last_at)}${last.size_bytes ? `, ${formatBytes(last.size_bytes)}` : ""}.` : "No backup has been taken yet."}</p>
+        <div className="grid gap-6 lg:grid-cols-2">
+          <p className="m-0 text-muted lg:col-span-2">{last?.last_at ? `Last backup: ${formatDate(last.last_at)}${last.size_bytes ? `, ${formatBytes(last.size_bytes)}` : ""}.` : "No backup has been taken yet."}</p>
           <BackupCard mfa={mfa} onDone={() => void q.refetch()} />
           <RestoreCard mfa={mfa} overview={q.data} refresh={() => void q.refetch()} />
         </div>

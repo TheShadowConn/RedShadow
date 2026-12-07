@@ -6,7 +6,9 @@ asgiref==3.13.0
 billiard==4.3.2
 brotli==1.2.1
 celery==5.7.0
+certifi==2026.11.20
 cffi==2.1.1
+charset-normalizer==3.5.3
 click==8.5.1
 click-didyoumean==0.3.1
 click-plugins==1.1.1.2
@@ -19,8 +21,11 @@ Django==5.2.19
 djangorestframework==3.18.3
 fonttools==4.69.1
 gunicorn==23.0.0
+idna==3.21
+josepy==2.3.0
 kombu==5.7.0
 Markdown==3.11.4
+mozilla-django-oidc==4.0.1
 nh3==0.3.8
 packaging==26.4
 pillow==13.0.0
@@ -33,6 +38,7 @@ PyOTP==2.12.2
 pyphen==0.18.1
 python-dateutil==2.9.0.post0
 redis==6.4.0
+requests==2.34.2
 segno==1.6.6
 six==1.17.0
 sqlparse==0.6.1
@@ -40,6 +46,7 @@ tinycss2==1.5.1
 tinyhtml5==2.1.0
 typing_extensions==4.16.0
 tzlocal==5.4.5
+urllib3==2.8.0
 vine==5.1.0
 wcwidth==0.9.5
 weasyprint==70.0

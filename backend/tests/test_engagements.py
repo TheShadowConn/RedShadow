@@ -1,3 +1,4 @@
+import re
 from datetime import date, timedelta
 
 import pytest
@@ -321,6 +322,38 @@ class TestMembership:
     def test_members_list_visible_to_members_only(self, w):
         assert signed_in(w.p1).get(url(w.eng_a, "/members")).status_code == 200
         assert signed_in(w.p3).get(url(w.eng_a, "/members")).status_code == 404
+
+    def test_remediation_assignment_sends_branded_email(
+        self, admin_client, w, settings, mailoutbox, django_capture_on_commit_callbacks
+    ):
+        from apps.findings.models import Finding
+        from apps.notifications.models import NotificationPreference
+
+        settings.EMAIL_ENABLED = True
+        NotificationPreference.objects.update_or_create(user=w.p3, defaults={"email_enabled": True})
+        for i, sev in enumerate(["critical", "high", "high", "medium", "low"]):
+            Finding.objects.create(
+                ref=f"FND-RMTEST{i}", engagement=w.eng_b, title=f"Finding {i}", severity=sev, status="open",
+                reported_by=w.p1, discovered_at=w.today, dedupe_hash=f"hash-rmtest{i}",
+            )  # fmt: skip
+        rem = Role.objects.get(system_key="remediation")
+        with django_capture_on_commit_callbacks(execute=True):
+            r = admin_client.post(
+                url(w.eng_b, "/members"),
+                {"user": str(w.p3.pk), "role_override": str(rem.pk), "finding_scope": "all"},
+                format="json",
+            )
+        assert r.status_code == 201
+        assert len(mailoutbox) == 1
+        msg = mailoutbox[0]
+        assert msg.to == [w.p3.email]
+        assert w.eng_b.ref in msg.subject
+        html = msg.alternatives[0][0]
+        assert re.search(r'color:#b3261e;">1</div>', html)  # critical
+        assert re.search(r'color:#a63509;">2</div>', html)  # high
+        assert re.search(r'color:#7a5000;">1</div>', html)  # medium
+        assert re.search(r'color:#475569;">1</div>', html)  # low
+        assert w.eng_b.ref in html and w.eng_b.name in html
 
 
 @pytest.mark.django_db

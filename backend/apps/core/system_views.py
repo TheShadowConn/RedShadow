@@ -2,6 +2,7 @@
 
 import tempfile
 
+from django.conf import settings as django_settings
 from django.http import FileResponse
 from django.utils import timezone
 from rest_framework import serializers, viewsets
@@ -19,6 +20,7 @@ from apps.rbac.viewsets import ActionPermission
 from . import backup, restore_jobs
 from .errors import Conflict
 from .serializers import StrictSerializer
+from .tls_status import tls_overview
 from .views import backup_status
 
 MAX_UPLOAD = 2 * 1024 * 1024 * 1024
@@ -54,7 +56,12 @@ def _confirmed(serializer_class, request) -> dict:
 
 class SystemViewSet(viewsets.ViewSet):
     permission_classes = [IsAuthenticatedSession, ActionPermission]
-    permission_map = {"overview": "settings.manage", "backup": "settings.manage", "restore": "settings.manage"}
+    permission_map = {
+        "overview": "settings.manage",
+        "backup": "settings.manage",
+        "restore": "settings.manage",
+        "tls_sso": "settings.manage",
+    }
 
     parser_classes = [JSONParser, MultiPartParser]
     throttle_scope = "password"
@@ -66,6 +73,35 @@ class SystemViewSet(viewsets.ViewSet):
     def overview(self, request):
         return Response(
             {"last_backup": backup_status(), "restore_allowed": backup.is_empty(), "restore": restore_jobs.status()}
+        )
+
+    @action(detail=False, methods=["get"])
+    def tls_sso(self, request):
+        s = django_settings
+        redirect_uri = f"{s.APP_BASE_URL}/api/v1/auth/oidc/callback" if s.APP_BASE_URL else ""
+        return Response(
+            {
+                "tls": tls_overview(),
+                "sso": {
+                    "enabled": s.OIDC_ENABLED,
+                    "authorization_endpoint": s.OIDC_OP_AUTHORIZATION_ENDPOINT,
+                    "token_endpoint": s.OIDC_OP_TOKEN_ENDPOINT,
+                    "userinfo_endpoint": s.OIDC_OP_USER_ENDPOINT,
+                    "jwks_endpoint": s.OIDC_OP_JWKS_ENDPOINT,
+                    "sign_algo": s.OIDC_RP_SIGN_ALGO,
+                    "redirect_uri": redirect_uri,
+                    "secret_configured": bool(s.OIDC_RP_CLIENT_SECRET),
+                },
+                "email": {
+                    "enabled": s.EMAIL_ENABLED,
+                    "host": s.EMAIL_HOST,
+                    "port": s.EMAIL_PORT,
+                    "use_tls": s.EMAIL_USE_TLS,
+                    "from_address": s.DEFAULT_FROM_EMAIL,
+                    "app_base_url": s.APP_BASE_URL,
+                    "password_configured": bool(s.EMAIL_HOST_PASSWORD),
+                },
+            }
         )
 
     @action(detail=False, methods=["post"])

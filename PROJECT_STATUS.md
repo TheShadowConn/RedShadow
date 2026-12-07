@@ -1,5 +1,16 @@
 # RedShadow project status
 
+Updated: 2026-12-07.
+
+## Single sign-on, SMTP and TLS status, in-app quick start (2026-12-07)
+
+- **Single sign-on (OIDC)**, alongside password sign-in: `apps/accounts/oidc.py` matches the IdP's `email` claim to an existing, active user and never provisions an account. Off by default (`OIDC_RP_CLIENT_ID` empty).
+- **Administration page** (`/administration`, Super Admin only): live TLS certificate status (mode, subject, issuer, expiry) with instructions for swapping in a company-issued certificate; live SSO status with the endpoints and redirect URI to give an IdP; live SMTP status with instructions for configuring it. Nothing secret (client secret, SMTP password) is ever returned by its `GET /api/v1/system/tls-sso` endpoint, only whether each is configured.
+- **In-app quick start**: a "?" header button opens a 5-step onboarding modal, shown automatically once per browser on first login.
+- **Remediation assignment email**: branded HTML+text email sent when a user is added to an engagement with the Remediation role, with finding counts by severity and a login link.
+
+Checks: 1176 backend tests pass, ruff clean, `tsc --noEmit` clean, production build ok.
+
 Updated: 2026-11-13. Development is local only (no Git repository, by user decision).
 
 | Phase | Scope | Status |

@@ -8,6 +8,7 @@ urlpatterns = [
     path("api/v1/system/overview", SystemViewSet.as_view({"get": "overview"}), name="system-overview"),
     path("api/v1/system/backup", SystemViewSet.as_view({"post": "backup"}), name="system-backup"),
     path("api/v1/system/restore", SystemViewSet.as_view({"post": "restore"}), name="system-restore"),
+    path("api/v1/system/tls-sso", SystemViewSet.as_view({"get": "tls_sso"}), name="system-tls-sso"),
     path("api/v1/health/", include("apps.core.urls")),
     path("api/v1/", include("apps.accounts.urls")),
     path("api/v1/", include("apps.organisations.urls")),
